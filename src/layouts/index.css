@@ -1,0 +1,19 @@
+.layout{
+    display: flex;
+    flex-direction: row;
+    height: 100vh;
+}
+
+.layout aside{
+    background-color: #0F172A;
+    padding: 10px 20px;
+    display: flex;
+    gap: 5px;
+    flex-direction: column;
+
+}
+
+.layout aside div {
+    display: flex;
+    color: #FFFFFF;
+}
