@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -21,45 +23,56 @@ class ProductController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'sku' => ['required', 'string', 'max:50', 'unique:products,sku'],
-            'name' => ['required', 'string', 'max:255'],
-            'category' => ['nullable', 'string', 'max:100'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'stock_quantity' => ['required', 'integer', 'min:0'],
-            'reorder_level' => ['sometimes', 'integer', 'min:0'],
-        ]);
-
-        $product = Product::create($validated);
+        $product = Product::create($request->validate($this->rules()));
 
         return response()->json([
-            'data' => $product,
+            'data' => $product->refresh(),
         ], 201);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Product $product): JsonResponse
     {
-        //
+        return response()->json(['data' => $product]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Product $product): JsonResponse
     {
-        //
+        $product->update($request->validate($this->rules($product)));
+
+        return response()->json(['data' => $product]);
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Product $product): JsonResponse
     {
-        //
+        $product->update(['is_active' => false]);
+
+        return response()->json(['data' => $product]);
+    }
+
+    private function rules(?Product $product = null): array
+    {
+        $presence = $product ? ['sometimes', 'required'] : ['required'];
+
+        return [
+            'sku' => [...$presence, 'string', 'max:50', Rule::unique('products', 'sku')->ignore($product)],
+            'name' => [...$presence, 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:100'],
+            // decimal(10, 2) holds up to 99,999,999.99
+            'price' => [...$presence, 'numeric', 'min:0', 'max:99999999.99'],
+            'stock_quantity' => [...$presence, 'integer', 'min:0', 'max:4294967295'],
+            'reorder_level' => ['sometimes', 'integer', 'min:0', 'max:4294967295'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
     }
 }
