@@ -15,4 +15,22 @@ class Product extends Model
         'reorder_level',
         'is_active',
     ];
+
+        /**
+         * Cast database values to the types the API should return.
+         * `price` stays a string like "12.50" so money never becomes a float.
+         *
+         * @return array<string, string>
+         */
+
+        protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'stock_quantity' => 'integer',
+            'reorder_level' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
+
 }
