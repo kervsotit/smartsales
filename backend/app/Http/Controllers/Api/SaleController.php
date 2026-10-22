@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\Sale;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class SaleController extends Controller
+{
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'payment_method' => ['sometimes', 'string', 'max:30'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+        ]);
+
+        $wanted = collect($validated['items'])
+            ->groupBy('product_id')
+            ->map(fn ($lines) => $lines
+            ->sum('quantity'));
+
+        $sale = DB::transaction(function () use ($validated, $wanted) {
+            $products = Product::whereIn('id', $wanted->keys())
+            ->lockforUpdate()
+            ->get()
+            ->keyBy('id');
+
+            $problems = [];
+            foreach ($wanted as $productID => $quantity) {
+                $product = $products[$productId];
+
+                if (! $product->is_active) {
+                    $problems[] = "{$product->name} is not available for sale.";
+                } elseif ($product->stock_quantity < $quantity) {
+                        $problems[] = "Not enough stock for {$product->name} "
+                        ."(have {$product->stock_quantity}, need {$quantity}).";
+                }
+            }
+
+            if ($problems) {
+                throw ValidationException::withMessages(['items' => $problems]);
+            }
+
+            $sale = Sale::create ([
+                'reference' => (string) Str::uuid(),
+                'total' => '0.00',
+                'payment_method' => $validated['payment_method'] ?? 'cash',
+                'status' => 'completed'
+            ]);
+
+            $totalCents = 0;
+
+            foreach ($wanted as $productId => $quantity) {
+                $product = $products[$productId];
+                $unitCents = (int) round($product->price * 100);
+                $lineCents = $unitCents * $quantity;
+                $totalCents += $lineCents;
+
+                $sale->items()->create([
+                    'product_id' => $product->id,
+                    'quantity' => $quantity,
+                    'unit_price' => $this->money($unitCents),
+                    'line_total' => $this->money($lineCents),
+                ]);
+
+                $product->decrement('stock_quantity', $quantity);
+            }
+
+            $sale->update([
+                'reference' => 'TXN-'.str_pad($sale->id, 6, '0', STR_PAD_LEFT),
+                'total' => $this->money($totalCents),
+            ]);
+
+            return $sale;
+        });
+
+        return response()->json(['data' => $sale->load('items.product')], 201);
+    }
+
+    private function money(int $cents): string
+    {
+        return number_format($cents / 100, 2, '.', '');
+    }
+}
