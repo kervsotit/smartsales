@@ -121,7 +121,7 @@ class SaleApiTest extends TestCase
             'items' => [
                 ['product_id' => $product->id, 'quantity' => 3],
                 ['product_id' => $product->id, 'quantity' => 3],
-            ],
+            ]
         ])->assertUnprocessable();
 
         // 2 + 2 = 4 is fine, and becomes ONE line of 4.
