@@ -2,7 +2,7 @@
     display: flex;
     flex-direction: row;
     height: 100vh;
-    overflow-y: scroll;
+    overflow-y: hidden;
     position: relative;
 }
 
@@ -23,7 +23,8 @@
 }
 
 main{
+    min-height: 0;
     height: 100vh;
-    overflow-y: hidden;
+    overflow-y: auto;
     position: relative;
 }

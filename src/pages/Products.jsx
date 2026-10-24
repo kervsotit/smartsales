@@ -137,8 +137,10 @@ export default function Products() {
   return (
     <div className="product">
       <div className="product_header">
-        <h1>Products</h1>
-        <p>Catalog, stock, and year-to-date sales.</p>
+        <div className="product_header-title">
+          <h1>Products</h1>
+          <p>Catalog, stock, and year-to-date sales.</p>
+        </div>
 
         <div className="add-product">
           <Buttons className='add-btn' text='Add Button' color='#2563EB'/>
