@@ -3,6 +3,17 @@ import Buttons from "../components/ui/Buttons";
 import { useState } from "react";
 import "./design.css";
 
+export function Modal () {
+  return (
+    <div id='product-modal'>
+      <h1>Products</h1>
+      <form>
+
+      </form>
+    </div>
+  )
+}
+
 export default function Products() {
   const [items, setitems] = useState([
     {
@@ -105,6 +116,17 @@ export default function Products() {
       unitsYTD: 720,
       revenueYTD: 6120,
     },
+    ,
+    {
+      id: 11,
+      product: "honey sticks",
+      category: "sweeteners",
+      price: 8.5,
+      stock: 0,
+      status: "outofstock",
+      unitsYTD: 720,
+      revenueYTD: 6120,
+    },
   ]);
 
   const product_count = items.length;
@@ -122,14 +144,13 @@ export default function Products() {
       </div>
 
       <div className="product_table">
-        <table border="1">
+        <table style={{ tableLayout: "fixed", width: "100%" }}>
           <thead>
             <strong>
               Products {product_count}, LowStock{lowstock}, InStock{instock},
               OutOfStock{outofstock}
             </strong>
             <tr>
-              <th>Id</th>
               <th>Products</th>
               <th>Category</th>
               <th>Price</th>
@@ -143,12 +164,13 @@ export default function Products() {
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
-                <td>{item.id}</td>
-                <td>{item.product}</td>
+                <td style={{width: '100px'}}>{item.product}</td>
                 <td>{item.category}</td>
                 <td>${item.price}</td>
                 <td>{item.stock}</td>
-                <td>{item.status}</td>
+                <td>
+                  <p className={item.status == 'instock'? 'green-status item-status' : 'red-status item-status'}>{item.status}</p>
+                </td>
                 <td>{item.unitsYTD}</td>
                 <td>{item.revenueYTD}</td>
               </tr>
