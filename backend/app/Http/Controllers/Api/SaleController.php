@@ -29,12 +29,13 @@ class SaleController extends Controller
 
         $sale = DB::transaction(function () use ($validated, $wanted) {
             $products = Product::whereIn('id', $wanted->keys())
-            ->lockforUpdate()
-            ->get()
-            ->keyBy('id');
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
             $problems = [];
-            foreach ($wanted as $productID => $quantity) {
+            
+            foreach ($wanted as $productId => $quantity) {
                 $product = $products[$productId];
 
                 if (! $product->is_active) {
