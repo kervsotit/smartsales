@@ -130,9 +130,7 @@ export default function Products() {
   const product_count = items.length;
   const lowstock = items.filter((items) => items.status === "lowstock").length;
   const instock = items.filter((items) => items.status === "instock").length;
-  const outofstock = items.filter(
-    (items) => items.status === "outofstock",
-  ).length;
+  const outofstock = items.filter((items) => items.status === "outofstock").length;
 
   return (
     <div className="product">
@@ -140,10 +138,6 @@ export default function Products() {
         <div className="product_header-title">
           <h1>Products</h1>
           <p>Catalog, stock, and year-to-date sales.</p>
-        </div>
-
-        <div className="add-product">
-          <Buttons className='add-btn' text='Add Button' color='#2563EB'/>
         </div>
       </div>
 

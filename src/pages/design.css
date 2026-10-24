@@ -160,19 +160,6 @@ body {
   font-size: 13px;
 }
 
-.add-btn {
-  background-color: #2563EB;
-  color: #FFFFFF;
-  width: 160px;
-  height: 44px;
-  border-radius: 10px;
-  border-style: none;
-}
-
-.add-btn:hover {
-  background-color: #3465e9;
-}
-
 /* Table container */
 .product_table {
   width: 100%;
