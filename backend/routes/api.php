@@ -11,4 +11,6 @@ Route::get('/user', function (Request $request) {
 
 Route::apiResource('products', ProductController::class);
 
-Route::post('/sales', [SaleController::class, 'store']);
+Route::apiResource('sales', SaleController::class)->only(['index', 'store', 'show']);
+
+Route::post('/sales/{sale}/void', [SaleController::class, 'void']);
