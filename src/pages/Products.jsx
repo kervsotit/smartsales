@@ -3,15 +3,13 @@ import Buttons from "../components/ui/Buttons";
 import { useState } from "react";
 import "./design.css";
 
-export function Modal () {
+export function Modal() {
   return (
-    <div id='product-modal'>
+    <div id="product-modal">
       <h1>Products</h1>
-      <form>
-
-      </form>
+      <form></form>
     </div>
-  )
+  );
 }
 
 export default function Products() {
@@ -141,38 +139,67 @@ export default function Products() {
       <div className="product_header">
         <h1>Products</h1>
         <p>Catalog, stock, and year-to-date sales.</p>
+
+        <div className="add-product">
+          <Buttons className='add-btn' text='Add Button' color='#2563EB'/>
+        </div>
       </div>
 
       <div className="product_table">
-        <table style={{ tableLayout: "fixed", width: "100%" }}>
+        <table>
           <thead>
-            <strong>
-              Products {product_count}, LowStock{lowstock}, InStock{instock},
-              OutOfStock{outofstock}
-            </strong>
             <tr>
-              <th>Products</th>
+              <td colSpan={7} className="product-summary">
+                <div className="product-summary-items">
+                  <strong>Products {product_count}</strong>
+                  <strong>Low stock {lowstock}</strong>
+                  <strong>In stock {instock}</strong>
+                  <strong>Out of stock {outofstock}</strong>
+                </div>
+              </td>
+            </tr>
+
+            <colgroup>
+              <col style={{ width: "25%" }} />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "6%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "15%" }} />
+              <col style={{ width: "18%" }} />
+            </colgroup>
+
+            <tr>
+              <th>Product</th>
               <th>Category</th>
               <th>Price</th>
               <th>Stock</th>
               <th>Status</th>
-              <th>UnitsYTD</th>
-              <th>RevenueYTd</th>
+              <th>Units YTD</th>
+              <th>Revenue YTD</th>
             </tr>
           </thead>
 
           <tbody>
             {items.map((item) => (
               <tr key={item.id}>
-                <td style={{width: '100px'}}>{item.product}</td>
+                <td className="product-name">{item.product}</td>
                 <td>{item.category}</td>
-                <td>${item.price}</td>
-                <td>{item.stock}</td>
+                <td className="number">PHP {item.price}</td>
+                <td className="number">{item.stock}</td>
                 <td>
-                  <p className={item.status == 'instock'? 'green-status item-status' : 'red-status item-status'}>{item.status}</p>
+                  <p
+                    className={
+                      item.status == "instock"
+                        ? "green-status item-status"
+                        : "red-status item-status"
+                    }
+                  >
+                    {item.status}
+                  </p>
                 </td>
-                <td>{item.unitsYTD}</td>
-                <td>{item.revenueYTD}</td>
+                <td className="number">{item.unitsYTD}</td>
+                <td className="number">{item.revenueYTD}</td>
               </tr>
             ))}
           </tbody>
