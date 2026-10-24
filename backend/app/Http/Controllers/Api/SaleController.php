@@ -12,7 +12,15 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SaleController extends Controller
-{
+{   
+    public function index()
+    {
+        return Sale::query()
+            ->withCount('items')
+            ->orderByDesc('id')
+            ->paginate(10);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -34,7 +42,7 @@ class SaleController extends Controller
                 ->keyBy('id');
 
             $problems = [];
-            
+
             foreach ($wanted as $productId => $quantity) {
                 $product = $products[$productId];
 
@@ -84,6 +92,50 @@ class SaleController extends Controller
         });
 
         return response()->json(['data' => $sale->load('items.product')], 201);
+    }
+
+    public function show(Sale $sale): JsonResponse
+    {
+        return response()->json([
+            'data' => $sale->load('items.product'),
+        ]);
+    }
+
+    public function void(Request $request, Sale $sale): JsonResponse
+    {
+        $validated = $request->validate([
+            'reason' => [
+                'nullable', 
+                'string', 
+                'max:255',
+            ],
+        ]);
+
+        DB::transaction(function () use ($sale, $validated) {
+            $locked = Sale::whereKey($sale->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== 'completed'){
+                throw ValidationException::withMessages([
+                    'status' => ['Only a completed sale can be voided'],
+                ]);
+            }
+
+            foreach ($locked->items as $item) {
+                Product::whereKey($item->product_id)->increment('stock_quantity', $item->quantity);
+            }
+
+            $locked->update([
+                'status' => 'voided',
+                'voided_at' => now(),
+                'void_reason' => $validated['reason'] ?? null, 
+            ]);
+        });
+        
+        return response()->json([
+            'data' => $sale->fresh()->load('items.product'),
+        ]);
     }
 
     private function money(int $cents): string
