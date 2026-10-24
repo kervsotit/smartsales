@@ -122,3 +122,45 @@ body {
 }
 
 /* Products section */
+.product {
+    margin: 20px;
+    position: relative;
+    /* height: 100vh; */
+}
+
+table {
+    overflow-y: scroll;
+    /* height: 100%; */
+}
+
+table tr td {
+    border-collapse: collapse;
+    border-bottom: solid black 1px;
+    padding-bottom: 1px;
+}
+
+.product_table td {
+  width: 100px;
+}
+
+.red-status {
+    background-color:#FFFBEB;
+    color: #B45309;
+}
+
+.green-status {
+    background-color:#F0FDF4 ;
+    color: #15803D;
+}
+
+.item-status {
+    width: auto;
+    border-radius: 10px;
+    text-align: center;
+    border-style: none;
+}
+
+.product_table table {
+    overflow-y:scroll;
+    position: relative;
+}
