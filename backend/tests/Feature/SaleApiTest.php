@@ -2,12 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SaleApiTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create(), 'sanctum');
+    }
+
     use RefreshDatabase;
 
     public function test_a_sale_is_saved_with_server_calculated_totals_and_reduces_stock(): void
