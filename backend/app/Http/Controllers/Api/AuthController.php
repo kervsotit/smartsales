@@ -11,38 +11,28 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
-    // ACTION 1: Login and create an API token.
     public function login(Request $request): JsonResponse
     {
-        // Check that the client sent the required fields.
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
-        // Find the account by its email.
-        $user = User::where(
-            'email',
-            $credentials['email']
-        )->first();
+        $user = User::where('email', $credentials['email'])->first();
 
         // Never reveal whether the email or password was incorrect.
-        if (
-            ! $user ||
-            ! Hash::check(
-                $credentials['password'],
-                $user->password
-            )
-        ) {
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return response()->json([
                 'message' => 'The provided credentials are incorrect.',
             ], 401);
         }
 
-        // Make this token expire after 12 hours.
+        if (Hash::needsRehash($user->password)) {
+            $user->forceFill(['password' => Hash::make($credentials['password'])])->save();
+        }
+
         $expiresAt = now()->addHours(12);
 
-        // Save the token in the database.
         $token = $user->createToken(
             'smartsales-api',
             ['*'],
@@ -61,10 +51,15 @@ class AuthController extends Controller
                     'email' => $user->email,
                 ],
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
-    // ACTION 2: Logout and revoke the current token.
+    public function user(Request $request): JsonResponse
+    {
+        // Preserve the existing unwrapped user response and hidden model fields.
+        return response()->json($request->user())->header('Cache-Control', 'no-store');
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $token = $request->user()->currentAccessToken();
