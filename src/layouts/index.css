@@ -28,3 +28,26 @@ main{
     overflow-y: auto;
     position: relative;
 }
+
+.layout aside .account-menu {
+    margin-top: auto;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 0;
+    max-width: 220px;
+    overflow-wrap: anywhere;
+}
+
+.logout-button {
+    padding: 10px 16px;
+    border: 1px solid #64748b;
+    border-radius: 8px;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+}
+
+.logout-button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}

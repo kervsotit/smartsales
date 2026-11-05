@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import RequireAuth from "./components/RequireAuth.jsx";
 import Login from "./pages/Login.jsx";
 import AuthLayout from "./layouts/AuthLayout.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -9,25 +9,30 @@ import Reports from "./pages/Reports.jsx";
 import Settings from "./pages/Settings.jsx";
 import Transaction from "./pages/Transaction.jsx";
 
-const router = createBrowserRouter([
+const routes = [
   {
     path: "/",
     Component: Login,
   },
   {
     path: "/admin",
-    Component: AuthLayout,
+    Component: RequireAuth,
     children: [
-      { index: true, Component: Dashboard },
-      { path: "sales", Component: Sales },
-      { path: "products", Component: Products },
-      { path: "analytics", Component: Analytics },
-      { path: "reports", Component: Reports },
-      { path: "settings", Component: Settings },
-      { path: "transaction", Component: Transaction },
+      {
+        Component: AuthLayout,
+        children: [
+          { index: true, Component: Dashboard },
+          { path: "sales", Component: Sales },
+          { path: "products", Component: Products },
+          { path: "analytics", Component: Analytics },
+          { path: "reports", Component: Reports },
+          { path: "settings", Component: Settings },
+          { path: "transaction", Component: Transaction },
+        ],
+      },
     ],
   },
-]);
+];
 
 
-export default router;
+export default routes;

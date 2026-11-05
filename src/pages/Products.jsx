@@ -1,5 +1,3 @@
-import React from "react";
-import Buttons from "../components/ui/Buttons";
 import { useState } from "react";
 import "./design.css";
 
@@ -13,7 +11,7 @@ export function Modal() {
 }
 
 export default function Products() {
-  const [items, setitems] = useState([
+  const [items] = useState([
     {
       id: 1,
       product: "beans",
@@ -114,7 +112,6 @@ export default function Products() {
       unitsYTD: 720,
       revenueYTD: 6120,
     },
-    ,
     {
       id: 11,
       product: "honey sticks",
