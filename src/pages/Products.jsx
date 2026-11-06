@@ -19,9 +19,6 @@ function formatPrice(price) {
 
 export default function Products() {
   const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -33,13 +30,11 @@ export default function Products() {
       setError("");
 
       try {
-        const result = await getProducts(page, controller.signal);
+        const result = await getProducts(controller.signal);
 
         if (controller.signal.aborted) return;
 
-        setItems(result.data);
-        setTotal(result.total);
-        setLastPage(result.last_page);
+        setItems(result);
       } catch (err) {
         if (controller.signal.aborted) return;
 
@@ -55,7 +50,7 @@ export default function Products() {
     loadProducts();
 
     return () => controller.abort();
-  }, [page]);
+  }, []);
 
   const lowStock = items.filter(
     (item) => getStatus(item) === "Low stock",
@@ -95,10 +90,10 @@ export default function Products() {
             <tr>
               <td colSpan={7} className="product-summary">
                 <div className="product-summary-items">
-                  <strong>Products {total}</strong>
-                  <strong>Low stock (page) {lowStock}</strong>
-                  <strong>In stock (page) {inStock}</strong>
-                  <strong>Out of stock (page) {outOfStock}</strong>
+                  <strong>Products {items.length}</strong>
+                  <strong>Low stock {lowStock}</strong>
+                  <strong>In stock {inStock}</strong>
+                  <strong>Out of stock {outOfStock}</strong>
                 </div>
               </td>
             </tr>
@@ -164,33 +159,6 @@ export default function Products() {
         </table>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          gap: "12px",
-          marginTop: "16px",
-        }}
-      >
-        <span>
-          Page {page} of {lastPage}
-        </span>
-
-        <button
-          disabled={page === 1 || loading}
-          onClick={() => setPage(page - 1)}
-        >
-          Previous
-        </button>
-
-        <button
-          disabled={page >= lastPage || loading}
-          onClick={() => setPage(page + 1)}
-        >
-          Next
-        </button>
-      </div>
     </div>
   );
 }
