@@ -14,11 +14,27 @@ class ProductController extends Controller
      * Display a listing of the resource.
      */
     public function index()
-    {
-        return Product::query()
-            ->orderBy('name')
-            ->paginate(10);
-    }
+{
+    $startOfYear = now()->startOfYear();
+
+    $completedSales = fn ($query) =>
+        $query->whereHas('sale', fn ($sale) =>
+            $sale->completed()
+                ->where('created_at', '>=', $startOfYear)
+        );
+
+    return Product::query()
+        ->withSum(
+            ['saleItems as units_ytd' => $completedSales],
+            'quantity'
+        )
+        ->withSum(
+            ['saleItems as revenue_ytd' => $completedSales],
+            'line_total'
+        )
+        ->orderBy('name')
+        ->paginate(10);
+}
 
     /**
      * Store a newly created resource in storage.
