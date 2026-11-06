@@ -1,14 +1,15 @@
-import { clearAuthSession, getAuthToken, setAuthSession } from './auth.js';
+import { clearAuthSession, getAuthToken, setAuthSession } from "./auth.js";
 
 // Remove the trailing slash so URLs are joined consistently.
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? "/api"
-).replace(/\/+$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(
+  /\/+$/,
+  "",
+);
 
 export class ApiError extends Error {
   constructor(message, status = 0, errors = {}, retryAfter = null) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
     this.errors = errors;
     this.retryAfter = retryAfter;
@@ -17,41 +18,49 @@ export class ApiError extends Error {
 
 // All requests are protected unless explicitly marked public (login).
 export async function apiRequest(path, options = {}) {
-  const { authenticated = true, invalidateSession = true, ...requestOptions } = options;
+  const {
+    authenticated = true,
+    invalidateSession = true,
+    unwrapData = true,
+    ...requestOptions
+  } = options;
   const cleanPath = path.replace(/^\/+/, "");
   const requestToken = authenticated ? getAuthToken() : null;
   if (authenticated && !requestToken) {
-    throw new ApiError('Please sign in to continue.', 401);
+    throw new ApiError("Please sign in to continue.", 401);
   }
 
   const headers = new Headers(requestOptions.headers);
-  headers.set('Accept', 'application/json');
+  headers.set("Accept", "application/json");
   if (requestOptions.body && !(requestOptions.body instanceof FormData)) {
-    headers.set('Content-Type', 'application/json');
+    headers.set("Content-Type", "application/json");
   }
-  if (requestToken) headers.set('Authorization', `Bearer ${requestToken}`);
+  if (requestToken) headers.set("Authorization", `Bearer ${requestToken}`);
 
   let response;
   try {
     response = await fetch(`${API_BASE_URL}/${cleanPath}`, {
       ...requestOptions,
       headers,
-      credentials: 'omit',
+      credentials: "omit",
       signal: requestOptions.signal ?? AbortSignal.timeout(15000),
     });
   } catch (error) {
-    if (error.name === 'AbortError') throw error;
+    if (error.name === "AbortError") throw error;
     throw new ApiError(
-      error.name === 'TimeoutError'
-        ? 'The request timed out. Please try again.'
-        : 'Unable to reach SmartSales. Check your connection and try again.',
+      error.name === "TimeoutError"
+        ? "The request timed out. Please try again."
+        : "Unable to reach SmartSales. Check your connection and try again.",
     );
   }
 
   const result = await response.json().catch(() => null);
 
   if (response.status === 401 && requestToken && invalidateSession) {
-    clearAuthSession('Your session has ended. Please sign in again.', requestToken);
+    clearAuthSession(
+      "Your session has ended. Please sign in again.",
+      requestToken,
+    );
   }
 
   if (!response.ok) {
@@ -65,24 +74,27 @@ export async function apiRequest(path, options = {}) {
         `API request failed with status ${response.status}`,
       response.status,
       result?.errors ?? {},
-      response.headers.get('Retry-After'),
+      response.headers.get("Retry-After"),
     );
   }
 
   if (authenticated && requestToken !== getAuthToken()) {
-    throw new ApiError('Your session has changed. Please try again.', 401);
+    throw new ApiError("Your session has changed. Please try again.", 401);
   }
   if (result === null && response.status !== 204) {
-    throw new ApiError('The server returned an invalid response. Please try again.', response.status);
+    throw new ApiError(
+      "The server returned an invalid response. Please try again.",
+      response.status,
+    );
   }
 
   // Most Laravel endpoints wrap their response in { data: ... }.
-  return result?.data ?? result;
+  return unwrapData ? (result?.data ?? result) : result;
 }
 
 export async function login(email, password) {
-  const data = await apiRequest('login', {
-    method: 'POST',
+  const data = await apiRequest("login", {
+    method: "POST",
     authenticated: false,
     body: JSON.stringify({ email, password }),
   });
@@ -94,10 +106,11 @@ export async function logout() {
   if (!requestToken) return;
   let message = null;
   try {
-    await apiRequest('logout', { method: 'POST', invalidateSession: false });
+    await apiRequest("logout", { method: "POST", invalidateSession: false });
   } catch (error) {
     if (error.status !== 401) {
-      message = 'You are signed out on this device, but the server could not confirm logout. The previous token may remain valid until it expires.';
+      message =
+        "You are signed out on this device, but the server could not confirm logout. The previous token may remain valid until it expires.";
     }
   } finally {
     clearAuthSession(message, requestToken);
@@ -105,7 +118,7 @@ export async function logout() {
 }
 
 export function getCurrentUser() {
-  return apiRequest('user');
+  return apiRequest("user");
 }
 
 // Keep product fetching available for existing code.
@@ -140,4 +153,11 @@ export async function getForecast() {
 // ACTION 5: Recent sales table.
 export async function getRecentSales() {
   return apiRequest("dashboard/recent-sales");
+}
+
+export function getProducts(page = 1, signal) {
+  return apiRequest(`products?page=${page}`, {
+    unwrapData: false,
+    signal,
+  });
 }
