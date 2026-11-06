@@ -9,6 +9,7 @@ const ROUTES = [
     { name: "Dashboard", route: "/admin" },
     { name: "Sales", route: "/admin/sales" },
     { name: "Products", route: "/admin/products" },
+    { name: "Cashier", route: "/admin/cashier" },
     { name: "Analytics", route: "/admin/analytics" },
     { name: "Reports", route: "/admin/reports" },
     { name: "Settings", route: "/admin/settings" },
@@ -46,3 +47,5 @@ export default function Authlayout() {
     </section>
   );
 }
+
+

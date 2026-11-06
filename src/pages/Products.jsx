@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getProducts } from "../services/api";
 import "./design.css";
 
@@ -69,6 +70,7 @@ export default function Products() {
   return (
     <div className="product">
       <div className="product_header">
+        <Link className="product-cashier-link" to="/admin/cashier">Open cashier</Link>
         <div className="product_header-title">
           <h1>Products</h1>
           <p>Catalog, stock, and year-to-date sales.</p>
@@ -192,3 +194,5 @@ export default function Products() {
     </div>
   );
 }
+
+

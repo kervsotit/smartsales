@@ -13,12 +13,45 @@ use Illuminate\Validation\ValidationException;
 
 class SaleController extends Controller
 {   
-    public function index()
+    public function index(Request $request)
     {
-        return Sale::query()
-            ->withCount('items')
-            ->orderByDesc('id')
-            ->paginate(10);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:120'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $sales = Sale::query()
+            ->with(['items.product'])
+            ->withCount('items');
+
+        if (! empty($filters['search'])) {
+            $term = $filters['search'];
+            $sales->where(function ($query) use ($term) {
+                $query->whereRaw('LOWER(reference) LIKE ?', ['%'.strtolower($term).'%'])
+                    ->orWhereHas('items.product', function ($products) use ($term) {
+                        $products->whereRaw('LOWER(name) LIKE ?', ['%'.strtolower($term).'%'])
+                            ->orWhereRaw('LOWER(sku) LIKE ?', ['%'.strtolower($term).'%']);
+                    });
+            });
+        }
+
+        if (! empty($filters['category'])) {
+            $sales->whereHas('items.product', fn ($products) =>
+                $products->where('category', $filters['category'])
+            );
+        }
+
+        if (! empty($filters['from'])) {
+            $sales->whereDate('created_at', '>=', $filters['from']);
+        }
+
+        if (! empty($filters['to'])) {
+            $sales->whereDate('created_at', '<=', $filters['to']);
+        }
+
+        return $sales->orderByDesc('id')->paginate(10);
     }
 
     public function store(Request $request): JsonResponse
@@ -143,3 +176,7 @@ class SaleController extends Controller
         return number_format($cents / 100, 2, '.', '');
     }
 }
+
+
+
+

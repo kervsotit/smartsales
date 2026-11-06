@@ -302,3 +302,6 @@ body {
   color: #c25b00;
   background: #fff8e7;
 }
+
+.product-cashier-link{order:2;margin-left:auto;padding:10px 16px;border-radius:8px;background:#3c7df5;color:white;text-decoration:none;font-size:12px;font-weight:600}.product_header-title{order:1}
+
