@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getProducts } from "../services/api";
 import "./design.css";
@@ -30,11 +30,17 @@ export default function Products() {
       setError("");
 
       try {
-        const result = await getProducts(controller.signal);
+        const firstPage = await getProducts(1, controller.signal);
+        const allProducts = Array.isArray(firstPage.data) ? [...firstPage.data] : [];
+
+        for (let currentPage = 2; currentPage <= (firstPage.last_page || 1); currentPage += 1) {
+          const result = await getProducts(currentPage, controller.signal);
+          if (Array.isArray(result.data)) allProducts.push(...result.data);
+        }
 
         if (controller.signal.aborted) return;
 
-        setItems(result);
+        setItems(allProducts);
       } catch (err) {
         if (controller.signal.aborted) return;
 
@@ -143,13 +149,11 @@ export default function Products() {
                     </td>
 
                     <td className="number">
-                      {item.units_ytd == null ? "—" : item.units_ytd}
+                      {item.units_ytd ?? 0}
                     </td>
 
                     <td className="number">
-                      {item.revenue_ytd == null
-                        ? "—"
-                        : formatPrice(item.revenue_ytd)}
+                      {formatPrice(item.revenue_ytd ?? 0)}
                     </td>
                   </tr>
                 );
@@ -162,5 +166,10 @@ export default function Products() {
     </div>
   );
 }
+
+
+
+
+
 
 

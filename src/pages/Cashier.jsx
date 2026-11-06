@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { createSale, getProducts } from "../services/api.js";
 import "./cashier.css";
 
@@ -130,11 +130,16 @@ export default function Cashier() {
       setCart([]);
       setDiscount("0");
       setReceived("");
-      const first = await getProducts(1);
-      let all = first.data || [];
-      for (let page = 2; page <= (first.last_page || 1); page += 1)
-        all = all.concat((await getProducts(page)).data || []);
-      setProducts(all.filter((item) => item.is_active));
+      try {
+        const first = await getProducts(1);
+        let all = first.data || [];
+        for (let page = 2; page <= (first.last_page || 1); page += 1) {
+          all = all.concat((await getProducts(page)).data || []);
+        }
+        setProducts(all.filter((item) => item.is_active));
+      } catch {
+        setNotice(`Sale ${sale.reference} completed. Reload products before starting the next order.`);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -392,6 +397,7 @@ export default function Cashier() {
     </div>
   );
 }
+
 
 
 

@@ -1,4 +1,4 @@
-import { clearAuthSession, getAuthToken, setAuthSession } from "./auth.js";
+﻿import { clearAuthSession, getAuthToken, setAuthSession } from "./auth.js";
 
 // Remove the trailing slash so URLs are joined consistently.
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/+$/, "");
@@ -19,11 +19,27 @@ export async function apiRequest(path, options = {}) {
   if (requestOptions.body && !(requestOptions.body instanceof FormData)) headers.set("Content-Type", "application/json");
   if (requestToken) headers.set("Authorization", `Bearer ${requestToken}`);
   let response;
+  const timeoutSignal = AbortSignal.timeout(30000);
+  const signal = requestOptions.signal
+    ? AbortSignal.any([requestOptions.signal, timeoutSignal])
+    : timeoutSignal;
+
   try {
-    response = await fetch(`${API_BASE_URL}/${cleanPath}`, { ...requestOptions, headers, credentials: "omit", signal: requestOptions.signal ?? AbortSignal.timeout(15000) });
+    response = await fetch(`${API_BASE_URL}/${cleanPath}`, {
+      ...requestOptions,
+      headers,
+      credentials: "omit",
+      signal,
+    });
   } catch (error) {
+    if (requestOptions.signal?.aborted && !timeoutSignal.aborted) throw error;
+    if (timeoutSignal.aborted || error.name === "TimeoutError") {
+      throw new ApiError(`Request to ${cleanPath} timed out after 30 seconds.`);
+    }
     if (error.name === "AbortError") throw error;
-    throw new ApiError(error.name === "TimeoutError" ? "The request timed out. Please try again." : "Unable to reach SmartSales. Check your connection and try again.");
+    throw new ApiError(
+      "Unable to reach SmartSales. Check your connection and try again.",
+    );
   }
   const result = await response.json().catch(() => null);
   if (response.status === 401 && requestToken && invalidateSession) clearAuthSession("Your session has ended. Please sign in again.", requestToken);
@@ -64,4 +80,6 @@ export function getSales(filters = {}, signal) {
   }
   return apiRequest(`sales?${params}`, { unwrapData: false, signal });
 }
+
+
 

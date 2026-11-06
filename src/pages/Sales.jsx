@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+ï»¿import { useEffect, useState } from "react";
 import { getSales } from "../services/api.js";
 import "./sales.css";
 
@@ -6,9 +6,9 @@ const categories = ["All categories", "Beverages", "Coffee", "Tea", "Snacks", "I
 const money = (value) => `PHP ${Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function formatDate(value) {
-  if (!value) return "—";
+  if (!value) return "N/A";
   const date = new Date(value);
-  return `${date.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })} · ${date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}`;
+  return `${date.toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}, ${date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}`;
 }
 
 function productSummary(items = []) {
@@ -87,7 +87,7 @@ export default function Sales() {
       </form>
 
       <div className="sales-summary" aria-live="polite">
-        {loading ? "Loading transactions…" : result.total ? `Showing ${result.from}-${result.to} of ${result.total} transactions` : "No transactions match these filters"}
+        {loading ? "Loading transactionsâ€¦" : result.total ? `Showing ${result.from}-${result.to} of ${result.total} transactions` : "No transactions match these filters"}
       </div>
 
       {error && <div className="sales-error" role="alert">{error}</div>}
@@ -98,7 +98,7 @@ export default function Sales() {
             <tr><th>Transaction</th><th>Date</th><th>Product</th><th>Payment</th><th className="sales-number">Total</th><th>Status</th></tr>
           </thead>
           <tbody>
-            {loading ? <tr><td className="sales-empty" colSpan={6}>Loading transactions…</td></tr> : result.data.length === 0 ? <tr><td className="sales-empty" colSpan={6}>No sales found for the selected filters.</td></tr> : result.data.map((sale) => (
+            {loading ? <tr><td className="sales-empty" colSpan={6}>Loading transactionsâ€¦</td></tr> : result.data.length === 0 ? <tr><td className="sales-empty" colSpan={6}>No sales found for the selected filters.</td></tr> : result.data.map((sale) => (
               <tr key={sale.id}>
                 <td className="sales-reference">{sale.reference}</td>
                 <td>{formatDate(sale.created_at)}</td>
@@ -122,5 +122,7 @@ export default function Sales() {
     </section>
   );
 }
+
+
 
 
