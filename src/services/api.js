@@ -1,44 +1,111 @@
-// src/services/api.js
+import { clearAuthSession, getAuthToken, setAuthSession } from './auth.js';
 
 // Remove the trailing slash so URLs are joined consistently.
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api"
+  import.meta.env.VITE_API_BASE_URL ?? "/api"
 ).replace(/\/+$/, "");
 
-// Reusable function for sending requests to Laravel.
-async function apiRequest(path, options = {}) {
+export class ApiError extends Error {
+  constructor(message, status = 0, errors = {}, retryAfter = null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.errors = errors;
+    this.retryAfter = retryAfter;
+  }
+}
+
+// All requests are protected unless explicitly marked public (login).
+export async function apiRequest(path, options = {}) {
+  const { authenticated = true, invalidateSession = true, ...requestOptions } = options;
   const cleanPath = path.replace(/^\/+/, "");
+  const requestToken = authenticated ? getAuthToken() : null;
+  if (authenticated && !requestToken) {
+    throw new ApiError('Please sign in to continue.', 401);
+  }
 
-  const response = await fetch(`${API_BASE_URL}/${cleanPath}`, {
-    ...options,
-    headers: {
-      Accept: "application/json",
+  const headers = new Headers(requestOptions.headers);
+  headers.set('Accept', 'application/json');
+  if (requestOptions.body && !(requestOptions.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (requestToken) headers.set('Authorization', `Bearer ${requestToken}`);
 
-      // Add this header only when a request sends a body.
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/${cleanPath}`, {
+      ...requestOptions,
+      headers,
+      credentials: 'omit',
+      signal: requestOptions.signal ?? AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    throw new ApiError(
+      error.name === 'TimeoutError'
+        ? 'The request timed out. Please try again.'
+        : 'Unable to reach SmartSales. Check your connection and try again.',
+    );
+  }
 
-      ...options.headers,
-    },
-  });
-
-  // Laravel usually responds with JSON.
   const result = await response.json().catch(() => null);
 
-  // Turn failed HTTP responses into useful JavaScript errors.
+  if (response.status === 401 && requestToken && invalidateSession) {
+    clearAuthSession('Your session has ended. Please sign in again.', requestToken);
+  }
+
   if (!response.ok) {
     const validationErrors = result?.errors
       ? Object.values(result.errors).flat().join(" ")
       : null;
 
-    throw new Error(
+    throw new ApiError(
       validationErrors ||
         result?.message ||
         `API request failed with status ${response.status}`,
+      response.status,
+      result?.errors ?? {},
+      response.headers.get('Retry-After'),
     );
+  }
+
+  if (authenticated && requestToken !== getAuthToken()) {
+    throw new ApiError('Your session has changed. Please try again.', 401);
+  }
+  if (result === null && response.status !== 204) {
+    throw new ApiError('The server returned an invalid response. Please try again.', response.status);
   }
 
   // Most Laravel endpoints wrap their response in { data: ... }.
   return result?.data ?? result;
+}
+
+export async function login(email, password) {
+  const data = await apiRequest('login', {
+    method: 'POST',
+    authenticated: false,
+    body: JSON.stringify({ email, password }),
+  });
+  setAuthSession(data);
+}
+
+export async function logout() {
+  const requestToken = getAuthToken();
+  if (!requestToken) return;
+  let message = null;
+  try {
+    await apiRequest('logout', { method: 'POST', invalidateSession: false });
+  } catch (error) {
+    if (error.status !== 401) {
+      message = 'You are signed out on this device, but the server could not confirm logout. The previous token may remain valid until it expires.';
+    }
+  } finally {
+    clearAuthSession(message, requestToken);
+  }
+}
+
+export function getCurrentUser() {
+  return apiRequest('user');
 }
 
 // Keep product fetching available for existing code.

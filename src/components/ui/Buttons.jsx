@@ -1,8 +1,6 @@
-import React from 'react'
-
-export default function Buttons({ text, color, className }) {
+export default function Buttons({ text, color, className, type = 'button', ...props }) {
   return (
-    <button style={{ backgroundColor: color }} className={className}>
+    <button {...props} type={type} style={{ backgroundColor: color }} className={className}>
       {text}
       </button>
   )
