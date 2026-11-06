@@ -155,9 +155,20 @@ export async function getRecentSales() {
   return apiRequest("dashboard/recent-sales");
 }
 
-export function getProducts(page = 1, signal) {
-  return apiRequest(`products?page=${page}`, {
-    unwrapData: false,
-    signal,
-  });
+export async function getProducts(signal) {
+  const items = [];
+  let page = 1;
+  let lastPage;
+
+  do {
+    const result = await apiRequest(`products?page=${page}`, {
+      unwrapData: false,
+      signal,
+    });
+    items.push(...result.data);
+    lastPage = result.last_page;
+    page += 1;
+  } while (page <= lastPage);
+
+  return items;
 }
