@@ -164,6 +164,12 @@ export async function getRecentSales() {
 export function getProducts(page = 1, signal) {
   return apiRequest(`products?page=${page}`, { unwrapData: false, signal });
 }
+export function createProduct(product) {
+  return apiRequest("products", {
+    method: "POST",
+    body: JSON.stringify(product),
+  });
+}
 export function createSale(sale) {
   return apiRequest("sales", { method: "POST", body: JSON.stringify(sale) });
 }
