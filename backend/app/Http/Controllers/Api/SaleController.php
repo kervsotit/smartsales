@@ -3,23 +3,29 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Pagination;
 use App\Models\Product;
 use App\Models\Sale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class SaleController extends Controller
-{   
-    public function index(Request $request)
+{
+    public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
+            ...Pagination::rules(),
             'search' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:100'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'status' => ['sometimes', Rule::in(['completed', 'voided'])],
+            'sort' => ['sometimes', Rule::in(['id', 'created_at', 'reference', 'total'])],
+            'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
 
         $sales = Sale::query()
@@ -38,8 +44,7 @@ class SaleController extends Controller
         }
 
         if (! empty($filters['category'])) {
-            $sales->whereHas('items.product', fn ($products) =>
-                $products->where('category', $filters['category'])
+            $sales->whereHas('items.product', fn ($products) => $products->where('category', $filters['category'])
             );
         }
 
@@ -51,7 +56,14 @@ class SaleController extends Controller
             $sales->whereDate('created_at', '<=', $filters['to']);
         }
 
-        return $sales->orderByDesc('id')->paginate(10);
+        if (isset($filters['status'])) {
+            $sales->where('status', $filters['status']);
+        }
+
+        return Pagination::response($sales
+            ->orderBy($filters['sort'] ?? 'id', $filters['direction'] ?? 'desc')
+            ->orderByDesc('id')
+            ->paginate((int) ($filters['limit'] ?? 10), ['*'], 'page', (int) ($filters['page'] ?? 1)));
     }
 
     public function store(Request $request): JsonResponse
@@ -66,7 +78,7 @@ class SaleController extends Controller
         $wanted = collect($validated['items'])
             ->groupBy('product_id')
             ->map(fn ($lines) => $lines
-            ->sum('quantity'));
+                ->sum('quantity'));
 
         $sale = DB::transaction(function () use ($validated, $wanted) {
             $products = Product::whereIn('id', $wanted->keys())
@@ -82,8 +94,8 @@ class SaleController extends Controller
                 if (! $product->is_active) {
                     $problems[] = "{$product->name} is not available for sale.";
                 } elseif ($product->stock_quantity < $quantity) {
-                        $problems[] = "Not enough stock for {$product->name} "
-                        ."(have {$product->stock_quantity}, need {$quantity}).";
+                    $problems[] = "Not enough stock for {$product->name} "
+                    ."(have {$product->stock_quantity}, need {$quantity}).";
                 }
             }
 
@@ -91,11 +103,11 @@ class SaleController extends Controller
                 throw ValidationException::withMessages(['items' => $problems]);
             }
 
-            $sale = Sale::create ([
+            $sale = Sale::create([
                 'reference' => (string) Str::uuid(),
                 'total' => '0.00',
                 'payment_method' => $validated['payment_method'] ?? 'cash',
-                'status' => 'completed'
+                'status' => 'completed',
             ]);
 
             $totalCents = 0;
@@ -138,8 +150,8 @@ class SaleController extends Controller
     {
         $validated = $request->validate([
             'reason' => [
-                'nullable', 
-                'string', 
+                'nullable',
+                'string',
                 'max:255',
             ],
         ]);
@@ -149,7 +161,7 @@ class SaleController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($locked->status !== 'completed'){
+            if ($locked->status !== 'completed') {
                 throw ValidationException::withMessages([
                     'status' => ['Only a completed sale can be voided'],
                 ]);
@@ -162,10 +174,10 @@ class SaleController extends Controller
             $locked->update([
                 'status' => 'voided',
                 'voided_at' => now(),
-                'void_reason' => $validated['reason'] ?? null, 
+                'void_reason' => $validated['reason'] ?? null,
             ]);
         });
-        
+
         return response()->json([
             'data' => $sale->fresh()->load('items.product'),
         ]);
@@ -176,7 +188,3 @@ class SaleController extends Controller
         return number_format($cents / 100, 2, '.', '');
     }
 }
-
-
-
-

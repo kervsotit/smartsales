@@ -1,10 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest, getCurrentUser, gotProducts, login, logout } from './api.js';
+import { apiRequest, getCurrentUser, getProducts, gotProducts, login, logout } from './api.js';
 import { getAuthSession, getAuthToken, setAuthSession } from './auth.js';
 import { jsonResponse, loginData } from '../test/authFixtures.js';
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn());
+});
+
+it('preserves pagination metadata, filters, cancellation and numeric page compatibility', async () => {
+  setAuthSession(loginData());
+  const payload = { success: true, data: [{ id: 1 }], pagination: { currentPage: 2, pageSize: 25, totalRecords: 26, totalPages: 2, hasNextPage: false, hasPreviousPage: true } };
+  fetch.mockImplementation(async () => jsonResponse(payload));
+  const controller = new AbortController();
+  expect(await getProducts({ page: 2, limit: 25, search: 'Tea & coffee', category: '', is_active: false }, controller.signal)).toEqual(payload);
+  const query = new URL(fetch.mock.calls[0][0], 'https://example.test').searchParams;
+  expect(Object.fromEntries(query)).toEqual({ page: '2', limit: '25', search: 'Tea & coffee', is_active: '0' });
+  controller.abort();
+  expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
+  await getProducts(2);
+  expect(fetch.mock.calls[1][0]).toBe('/api/products?page=2');
 });
 
 describe('bearer authentication requests', () => {

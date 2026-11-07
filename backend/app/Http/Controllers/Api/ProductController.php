@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Pagination;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,28 +14,66 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
-{
-    $startOfYear = now()->startOfYear();
+    public function index(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            ...Pagination::rules(),
+            'search' => ['nullable', 'string', 'max:120'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'is_active' => ['sometimes', 'boolean'],
+            'include_metrics' => ['sometimes', 'boolean'],
+            'stock' => ['sometimes', Rule::in(['in', 'low', 'out'])],
+            'sort' => ['sometimes', Rule::in(['id', 'name', 'sku', 'price', 'stock_quantity', 'created_at'])],
+            'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
+        ]);
 
-    $completedSales = fn ($query) =>
-        $query->whereHas('sale', fn ($sale) =>
-            $sale->completed()
-                ->where('created_at', '>=', $startOfYear)
-        );
+        $products = Product::query();
+        if (isset($filters['search']) && $filters['search'] !== '') {
+            $term = '%'.mb_strtolower($filters['search']).'%';
+            $products->where(fn ($query) => $query
+                ->whereRaw('LOWER(name) LIKE ?', [$term])
+                ->orWhereRaw('LOWER(sku) LIKE ?', [$term]));
+        }
+        if (isset($filters['category']) && $filters['category'] !== '') {
+            $products->whereRaw('LOWER(category) = ?', [mb_strtolower($filters['category'])]);
+        }
+        if (isset($filters['is_active'])) {
+            $products->where('is_active', (bool) $filters['is_active']);
+        }
+        if (isset($filters['stock'])) {
+            $products->where('is_active', true);
+            match ($filters['stock']) {
+                'out' => $products->where('stock_quantity', 0),
+                'low' => $products->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'reorder_level'),
+                'in' => $products->whereColumn('stock_quantity', '>', 'reorder_level'),
+            };
+        }
 
-    return Product::query()
-        ->withSum(
-            ['saleItems as units_ytd' => $completedSales],
-            'quantity'
-        )
-        ->withSum(
-            ['saleItems as revenue_ytd' => $completedSales],
-            'line_total'
-        )
-        ->orderBy('name')
-        ->paginate(10);
-}
+        $summary = (clone $products)->toBase()
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity > 0 AND stock_quantity <= reorder_level THEN 1 END) as low_stock', [true])
+            ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity > reorder_level THEN 1 END) as in_stock', [true])
+            ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity = 0 THEN 1 END) as out_of_stock', [true])
+            ->first();
+
+        if ($filters['include_metrics'] ?? true) {
+            $completedSales = fn ($query) => $query->whereHas('sale', fn ($sale) => $sale
+                ->completed()->where('created_at', '>=', now()->startOfYear()));
+            $products->withSum(['saleItems as units_ytd' => $completedSales], 'quantity')
+                ->withSum(['saleItems as revenue_ytd' => $completedSales], 'line_total');
+        }
+
+        $page = $products->orderBy($filters['sort'] ?? 'name', $filters['direction'] ?? 'asc')
+            ->orderBy('id')
+            ->paginate((int) ($filters['limit'] ?? 10), ['*'], 'page', (int) ($filters['page'] ?? 1), (int) $summary->total);
+
+        return Pagination::response($page, ['summary' => [
+            'total' => (int) $summary->total,
+            'low_stock' => (int) $summary->low_stock,
+            'in_stock' => (int) $summary->in_stock,
+            'out_of_stock' => (int) $summary->out_of_stock,
+        ]]);
+    }
 
     /**
      * Store a newly created resource in storage.

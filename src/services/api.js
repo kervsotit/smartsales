@@ -33,7 +33,7 @@ export async function apiRequest(path, options = {}) {
     headers.set("Content-Type", "application/json");
   if (requestToken) headers.set("Authorization", `Bearer ${requestToken}`);
   let response;
-  const timeoutSignal = AbortSignal.timeout(30000);
+  const timeoutSignal = AbortSignal.timeout(60000);
   const signal = requestOptions.signal
     ? AbortSignal.any([requestOptions.signal, timeoutSignal])
     : timeoutSignal;
@@ -48,7 +48,7 @@ export async function apiRequest(path, options = {}) {
   } catch (error) {
     if (requestOptions.signal?.aborted && !timeoutSignal.aborted) throw error;
     if (timeoutSignal.aborted || error.name === "TimeoutError") {
-      throw new ApiError(`Request to ${cleanPath} timed out after 30 seconds.`);
+      throw new ApiError(`Request to ${cleanPath} timed out after 60 seconds.`);
     }
     if (error.name === "AbortError") throw error;
     throw new ApiError(
@@ -161,8 +161,14 @@ export async function getForecast() {
 export async function getRecentSales() {
   return apiRequest("dashboard/recent-sales");
 }
-export function getProducts(page = 1, signal) {
-  return apiRequest(`products?page=${page}`, { unwrapData: false, signal });
+export function getProducts(filters = 1, signal) {
+  const params = new URLSearchParams();
+  const values = typeof filters === "number" ? { page: filters } : filters;
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== "" && value != null)
+      params.set(key, String(typeof value === "boolean" ? Number(value) : value));
+  }
+  return apiRequest(`products?${params}`, { unwrapData: false, signal });
 }
 export function createProduct(product) {
   return apiRequest("products", {

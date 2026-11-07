@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { createProduct, getProducts } from "../services/api";
+import Pagination from "../components/ui/Pagination.jsx";
 import "./design.css";
 
 function getStatus(item) {
@@ -19,6 +20,13 @@ function formatPrice(price) {
 
 export default function Products() {
   const [items, setItems] = useState([]);
+  const [filters, setFilters] = useState({
+    page: 1, limit: 10, search: "", category: "", stock: "",
+    sort: "name", direction: "asc",
+  });
+  const [pagination, setPagination] = useState(null);
+  const [summary, setSummary] = useState({ total: 0, low_stock: 0, in_stock: 0, out_of_stock: 0 });
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -43,16 +51,16 @@ export default function Products() {
           .replace(/[^A-Z0-9]+/g, "-")
           .replace(/^-|-$/g, "")
           .slice(0, 38) || "ITEM";
-      const product = await createProduct({
+      await createProduct({
         sku: `${skuBase}-${Date.now().toString(36).toUpperCase()}`,
         name: form.name.trim(),
         category: form.category.trim() || null,
         price: Number(form.price),
         stock_quantity: Number(form.stock_quantity),
       });
-      setItems((current) =>
-        [...current, product].sort((a, b) => a.name.localeCompare(b.name)),
-      );
+      setLoading(true);
+      setFilters((current) => ({ ...current, page: 1 }));
+      setRevision((current) => current + 1);
       setForm({ name: "", category: "", price: "", stock_quantity: "" });
       setIsAddOpen(false);
     } catch (err) {
@@ -70,27 +78,18 @@ export default function Products() {
       setError("");
 
       try {
-        const firstPage = await getProducts(1, controller.signal);
-        const allProducts = Array.isArray(firstPage.data)
-          ? [...firstPage.data]
-          : [];
-
-        for (
-          let currentPage = 2;
-          currentPage <= (firstPage.last_page || 1);
-          currentPage += 1
-        ) {
-          const result = await getProducts(currentPage, controller.signal);
-          if (Array.isArray(result.data)) allProducts.push(...result.data);
-        }
-
+        const result = await getProducts(filters, controller.signal);
         if (controller.signal.aborted) return;
 
-        setItems(allProducts);
+        setItems(result.data);
+        setPagination(result.pagination);
+        setSummary(result.summary);
       } catch (err) {
         if (controller.signal.aborted) return;
 
         setItems([]);
+        setPagination(null);
+        setSummary({ total: 0, low_stock: 0, in_stock: 0, out_of_stock: 0 });
         setError(err.message);
       } finally {
         if (!controller.signal.aborted) {
@@ -99,20 +98,17 @@ export default function Products() {
       }
     }
 
-    loadProducts();
+    const timer = setTimeout(loadProducts, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filters, revision]);
 
-    return () => controller.abort();
-  }, []);
-
-  const lowStock = items.filter(
-    (item) => getStatus(item) === "Low stock",
-  ).length;
-
-  const inStock = items.filter((item) => getStatus(item) === "In stock").length;
-
-  const outOfStock = items.filter(
-    (item) => getStatus(item) === "Out of stock",
-  ).length;
+  function updateFilter(key, value) {
+    setLoading(true);
+    setFilters((current) => ({ ...current, [key]: value, page: 1 }));
+  }
 
   return (
     <div className="product">
@@ -137,6 +133,49 @@ export default function Products() {
 
       {error && <p role="alert">{error}</p>}
 
+      <div className="catalog-filters">
+        <label>
+          Search products
+          <input value={filters.search} maxLength={120}
+            onChange={(event) => updateFilter("search", event.target.value)} />
+        </label>
+        <label>
+          Category
+          <input value={filters.category} maxLength={100} placeholder="All categories"
+            onChange={(event) => updateFilter("category", event.target.value)} />
+        </label>
+        <label>
+          Stock
+          <select value={filters.stock} onChange={(event) => updateFilter("stock", event.target.value)}>
+            <option value="">All stock</option>
+            <option value="in">In stock</option>
+            <option value="low">Low stock</option>
+            <option value="out">Out of stock</option>
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select value={filters.sort} onChange={(event) => updateFilter("sort", event.target.value)}>
+            <option value="name">Name</option>
+            <option value="price">Price</option>
+            <option value="stock_quantity">Stock quantity</option>
+          </select>
+        </label>
+        <label>
+          Order
+          <select value={filters.direction} onChange={(event) => updateFilter("direction", event.target.value)}>
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </label>
+        <label>
+          Page size
+          <select value={filters.limit} onChange={(event) => updateFilter("limit", Number(event.target.value))}>
+            {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </label>
+      </div>
+
       {isAddOpen && (
         <div
           className="product-modal-backdrop"
@@ -153,7 +192,7 @@ export default function Products() {
           >
             <h2 id="add-product-title">Add product</h2>
             <p className="product-modal-subtitle">
-              New items appear at the top of the catalog.
+              The catalog refreshes after saving. Current filters still apply.
             </p>
             <form onSubmit={handleAddProduct}>
               <label>
@@ -248,10 +287,10 @@ export default function Products() {
             <tr>
               <td colSpan={7} className="product-summary">
                 <div className="product-summary-items">
-                  <strong>Products {items.length}</strong>
-                  <strong>Low stock {lowStock}</strong>
-                  <strong>In stock {inStock}</strong>
-                  <strong>Out of stock {outOfStock}</strong>
+                  <strong>Products {summary.total}</strong>
+                  <strong>Low stock {summary.low_stock}</strong>
+                  <strong>In stock {summary.in_stock}</strong>
+                  <strong>Out of stock {summary.out_of_stock}</strong>
                 </div>
               </td>
             </tr>
@@ -312,6 +351,10 @@ export default function Products() {
           </tbody>
         </table>
       </div>
+      <Pagination pagination={pagination} loading={loading} onPageChange={(page) => {
+        setLoading(true);
+        setFilters((current) => ({ ...current, page }));
+      }} />
     </div>
   );
 }
