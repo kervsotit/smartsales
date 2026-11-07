@@ -28,6 +28,7 @@ const routes = [
         { path: "reports", Component: Reports },
         { path: "settings", Component: Settings },
         { path: "transaction", Component: Transaction },
+        { path: "transaction/:saleId", Component: Transaction },
       ],
     }],
   },

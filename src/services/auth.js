@@ -28,6 +28,11 @@ export function expireAuthSession() {
   }
 }
 
+export function updateAuthUser(user) {
+  if (!session.user || user?.id !== session.user.id) return;
+  session = { ...session, user: { ...session.user, ...user } };
+  listeners.forEach((listener) => listener());
+}
 export function getAuthToken() {
   expireAuthSession();
   return token;

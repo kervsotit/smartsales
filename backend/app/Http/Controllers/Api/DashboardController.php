@@ -9,7 +9,6 @@ use App\Models\SaleItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -116,6 +115,41 @@ class DashboardController extends Controller
         return $result;
     }
 
+    // Revenue grouped by product category for the selected period.
+    public function salesByCategory(Request $request): JsonResponse
+    {
+        $days = $this->periodDays($request);
+        $start = now()->startOfDay()->subDays($days - 1);
+        $end = now()->endOfDay();
+
+        $categories = SaleItem::query()
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->join('products', 'products.id', '=', 'sale_items.product_id')
+            ->where('sales.status', 'completed')
+            ->whereBetween('sales.created_at', [$start, $end])
+            ->selectRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized') as category")
+            ->selectRaw('SUM(sale_items.line_total) as revenue')
+            ->groupBy('category')
+            ->orderByDesc('revenue')
+            ->get();
+
+        $totalRevenue = (float) $categories->sum('revenue');
+        $result = $categories->map(fn ($category) => [
+            'category' => $category->category,
+            'revenue' => number_format((float) $category->revenue, 2, '.', ''),
+            'share' => $totalRevenue > 0
+                ? round(((float) $category->revenue / $totalRevenue) * 100, 1)
+                : 0,
+        ]);
+
+        return response()->json([
+            'data' => [
+                'period' => "{$days}d",
+                'categories' => $result,
+            ],
+        ]);
+    }
+
     // ACTION 3: Products ranked by units sold and revenue.
     public function topProducts(Request $request): JsonResponse
     {
@@ -148,6 +182,44 @@ class DashboardController extends Controller
                 'revenue' => number_format(
                     (float) $product->revenue, 2, '.', ''
                 ),
+            ]);
+
+        return response()->json([
+            'data' => [
+                'period' => "{$days}d",
+                'products' => $products,
+            ],
+        ]);
+    }
+
+    // Products ranked by revenue for the selected period.
+    public function productPerformance(Request $request): JsonResponse
+    {
+        $days = $this->periodDays($request);
+        $start = now()->startOfDay()->subDays($days - 1);
+        $end = now()->endOfDay();
+
+        $products = SaleItem::query()
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->join('products', 'products.id', '=', 'sale_items.product_id')
+            ->where('sales.status', 'completed')
+            ->whereBetween('sales.created_at', [$start, $end])
+            ->select('products.id', 'products.name', 'products.category')
+            ->selectRaw('SUM(sale_items.quantity) as units_sold')
+            ->selectRaw('SUM(sale_items.line_total) as revenue')
+            ->groupBy('products.id', 'products.name', 'products.category')
+            ->orderByDesc('revenue')
+            ->orderByDesc('units_sold')
+            ->limit(5)
+            ->get()
+            ->values()
+            ->map(fn ($product, $index) => [
+                'rank' => $index + 1,
+                'product_id' => $product->id,
+                'product' => $product->name,
+                'category' => $product->category ?: 'Uncategorized',
+                'units_sold' => (int) $product->units_sold,
+                'revenue' => number_format((float) $product->revenue, 2, '.', ''),
             ]);
 
         return response()->json([

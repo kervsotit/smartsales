@@ -106,14 +106,25 @@ export async function logout() {
     clearAuthSession(message, requestToken);
   }
 }
+export function getSettings(signal) {
+  return apiRequest("settings", { signal });
+}
+
+export function saveSettings(settings, signal) {
+  return apiRequest("settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+    signal,
+  });
+}
 export function getCurrentUser() {
   return apiRequest("user");
 }
 export async function gotProducts() {
   return apiRequest("products");
 }
-export async function getDashboardSummary(period = "30d") {
-  return apiRequest(`dashboard/summary?${new URLSearchParams({ period })}`);
+export function getDashboardSummary(period = "30d", signal) {
+  return apiRequest(`dashboard/summary?${new URLSearchParams({ period })}`, { signal });
 }
 export function getSalesPerformance(period = "30d", signal) {
   return apiRequest(
@@ -121,9 +132,22 @@ export function getSalesPerformance(period = "30d", signal) {
     { signal },
   );
 }
+
+export function getSalesByCategory(period = "30d", signal) {
+  return apiRequest(
+    `dashboard/sales-by-category?${new URLSearchParams({ period })}`,
+    { signal },
+  );
+}
 export function getTopProducts(period = "30d", signal) {
   return apiRequest(
     `dashboard/top-products?${new URLSearchParams({ period })}`,
+    { signal },
+  );
+}
+export function getProductPerformance(period = "30d", signal) {
+  return apiRequest(
+    `dashboard/product-performance?${new URLSearchParams({ period })}`,
     { signal },
   );
 }
@@ -144,6 +168,9 @@ export function createSale(sale) {
   return apiRequest("sales", { method: "POST", body: JSON.stringify(sale) });
 }
 
+export function getSale(id, signal) {
+  return apiRequest(`sales/${encodeURIComponent(id)}`, { signal });
+}
 export function getSales(filters = {}, signal) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -151,4 +178,3 @@ export function getSales(filters = {}, signal) {
   }
   return apiRequest(`sales?${params}`, { unwrapData: false, signal });
 }
-

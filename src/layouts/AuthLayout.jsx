@@ -13,7 +13,6 @@ const ROUTES = [
     { name: "Forecasting", route: "/admin/forecasting" },
     { name: "Reports", route: "/admin/reports" },
     { name: "Settings", route: "/admin/settings" },
-    { name: "Transaction", route: "/admin/transaction" },
 ]
 export default function Authlayout() {
   const { user, logout } = useAuth();

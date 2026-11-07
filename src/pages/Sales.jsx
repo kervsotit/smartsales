@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getSales } from "../services/api.js";
 import "./sales.css";
 
@@ -100,7 +101,7 @@ export default function Sales() {
           <tbody>
             {loading ? <tr><td className="sales-empty" colSpan={6}>Loading transactions…</td></tr> : result.data.length === 0 ? <tr><td className="sales-empty" colSpan={6}>No sales found for the selected filters.</td></tr> : result.data.map((sale) => (
               <tr key={sale.id}>
-                <td className="sales-reference">{sale.reference}</td>
+                <td className="sales-reference"><Link className="sales-reference-link" to={`/admin/transaction/${sale.id}`}>{sale.reference}</Link></td>
                 <td>{formatDate(sale.created_at)}</td>
                 <td>{productSummary(sale.items || [])}</td>
                 <td>{sale.payment_method === "gcash" ? "GCash" : (sale.payment_method || "Cash").replace(/^./, (letter) => letter.toUpperCase())}</td>

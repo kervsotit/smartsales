@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ForecastController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SaleController;
+use App\Http\Controllers\Api\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [
@@ -19,6 +20,9 @@ Route::middleware('auth:sanctum')->group(function () {
     ]);
 
     Route::get('/user', [AuthController::class, 'user']);
+
+    Route::get('/settings', [SettingsController::class, 'show']);
+    Route::put('/settings', [SettingsController::class, 'update']);
 
     Route::apiResource('products', ProductController::class);
 
@@ -41,11 +45,19 @@ Route::middleware('auth:sanctum')->group(function () {
             'salesPerformance',
         ]);
 
+        Route::get('/sales-by-category', [
+            DashboardController::class,
+            'salesByCategory',
+        ]);
         Route::get('/top-products', [
             DashboardController::class,
             'topProducts',
         ]);
 
+        Route::get('/product-performance', [
+            DashboardController::class,
+            'productPerformance',
+        ]);
         Route::get('/forecast', [
             DashboardController::class,
             'forecast',
