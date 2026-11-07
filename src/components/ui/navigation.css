@@ -1,42 +1,5 @@
-.nav-btn {
-  background: transparent;
-  display: flex;
-}
-
-.nav {
-  display: flex;
-  position: relative;
-  width: 30vh;
-  padding: 14px 24px;
-  color: lightgray;
-  text-decoration: none;
-  border-radius: 10px;
-  transition: background-color 0.3s ease;
-}
-
-.nav:hover {
-  background-color: rgba(244, 246, 248, 0.1);
-  font-weight: 600;
-}
-
-.nav::before {
-  content: "";
-  position: absolute;
-
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-
-  width: 4px;
-  height: 32px;
-
-  background-color: #3b82f6;
-  border-radius: 4px;
-
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.nav:hover::before {
-  opacity: 1;
-}
+.nav{position:relative;display:flex;align-items:center;min-height:36px;width:100%;padding:0 12px;border-radius:9px;color:#cbd5e1;text-decoration:none;font-size:12px;transition:background-color .16s ease,color .16s ease}
+.nav:hover{background:#1e293b;color:#fff}
+.nav.active{background:#1e293b;color:#fff}
+.nav.active::before{position:absolute;top:7px;bottom:7px;left:-6px;width:3px;border-radius:0 3px 3px 0;background:#2563eb;content:""}
+.nav:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}

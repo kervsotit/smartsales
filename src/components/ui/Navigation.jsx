@@ -1,9 +1,13 @@
-import { Link } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import './navigation.css'
-export default function Navigation({name, route}) {
+export default function Navigation({ name, route }) {
   return (
-    <div className='nav-btn'>
-      <Link className='nav active' to={route}> <span>{name}</span></Link>
-    </div>
+    <NavLink
+      className={({ isActive }) => `nav${isActive ? ' active' : ''}`}
+      to={route}
+      end={route === '/admin'}
+    >
+      <span>{name}</span>
+    </NavLink>
   )
 }

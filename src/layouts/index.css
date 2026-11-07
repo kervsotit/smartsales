@@ -1,56 +1,18 @@
-.layout{
-    display: flex;
-    flex-direction: row;
-    height: 100vh;
-    overflow-y: hidden;
-    position: relative;
-}
-
-.layout aside{
-    background-color: #0F172A;
-    padding: 10px 20px;
-    display: flex;
-    gap: 5px;
-    flex-direction: column;
-    height: 100vh;
-    box-sizing: border-box;
-
-}
-
-.layout aside div {
-    display: flex;
-    color: #FFFFFF;
-}
-
-main{
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    height: 100vh;
-    overflow-y: auto;
-    position: relative;
-}
-
-.layout aside .account-menu {
-    margin-top: auto;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 0;
-    max-width: 220px;
-    overflow-wrap: anywhere;
-}
-
-.logout-button {
-    padding: 10px 16px;
-    border: 1px solid #64748b;
-    border-radius: 8px;
-    background: transparent;
-    color: white;
-    cursor: pointer;
-}
-
-.logout-button:disabled {
-    opacity: 0.65;
-    cursor: wait;
-}
-
+.layout{display:flex;flex-direction:row;height:100vh;overflow:hidden;position:relative;background:#f3f5f7}
+.layout>.app-sidebar{z-index:5;display:flex;flex:0 0 218px;flex-direction:column;gap:0;height:100vh;box-sizing:border-box;padding:22px 10px 12px 16px;background:#0f172a;color:#fff}
+.sidebar-brand{display:flex;align-items:center;gap:10px;min-height:29px;padding:0 0 0 0;color:#fff}
+.sidebar-brand strong{font-size:14px;font-weight:700}
+.sidebar-logo{display:grid;width:26px;height:26px;place-items:center;border-radius:7px;background:#2563eb}
+.sidebar-logo svg{width:19px;height:19px;fill:#fff}
+.sidebar-store{margin:10px 0 15px;color:#94a3b8;font-size:10px}
+.sidebar-navigation{display:flex;flex-direction:column;gap:3px;width:100%}
+.sidebar-navigation .nav:nth-child(7){margin-top:12px;background-image:linear-gradient(#334155,#334155);background-position:top;background-repeat:no-repeat;background-size:100% 1px}
+.layout>.app-sidebar .account-menu{display:flex;align-items:center;gap:9px;width:100%;max-width:none;margin-top:auto;padding:12px 0 15px;overflow:visible}
+.account-avatar{display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border-radius:50%;background:#1e293b;color:#e2e8f0;font-size:9px;font-weight:700}
+.account-details{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px;overflow:hidden}
+.account-details strong{overflow:hidden;color:#f8fafc;font-size:10px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.account-details small{color:#94a3b8;font-size:9px}
+.logout-button{display:grid;width:27px;height:27px;place-items:center;padding:0;border:0;border-radius:6px;background:transparent;color:#94a3b8;font-size:16px;cursor:pointer}
+.logout-button:hover{background:#1e293b;color:white}.logout-button:disabled{opacity:.65;cursor:wait}
+.layout>main{flex:1;min-width:0;min-height:0;height:100vh;overflow-y:auto;position:relative}
+@media(max-width:640px){.layout>.app-sidebar{flex-basis:66px;align-items:center;padding:14px 7px}.sidebar-brand{justify-content:center}.sidebar-brand strong,.sidebar-store,.account-details,.logout-button{display:none}.sidebar-navigation{margin-top:18px;align-items:center}.sidebar-navigation .nav{justify-content:center;width:48px;padding:0;font-size:0}.sidebar-navigation .nav::after{font-size:10px}.sidebar-navigation .nav:nth-child(1)::after{content:"D"}.sidebar-navigation .nav:nth-child(2)::after{content:"S"}.sidebar-navigation .nav:nth-child(3)::after{content:"P"}.sidebar-navigation .nav:nth-child(4)::after{content:"A"}.sidebar-navigation .nav:nth-child(5)::after{content:"F"}.sidebar-navigation .nav:nth-child(6)::after{content:"R"}.sidebar-navigation .nav:nth-child(7)::after{content:"⚙"}.sidebar-navigation .nav:nth-child(7){margin-top:10px;background-image:none}.layout>.app-sidebar .account-menu{justify-content:center;padding-bottom:8px}.account-avatar{width:30px}}
