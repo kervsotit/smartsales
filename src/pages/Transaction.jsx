@@ -81,24 +81,38 @@ export default function Transaction() {
 
   return (
     <main className="transaction-page">
-      <Link className="transaction-back" to="/admin/sales">Back to sales</Link>
+      <Link className="transaction-back" to="/admin/sales">
+        Back to sales
+      </Link>
       {loading ? (
-        <p className="transaction-message" role="status">Loading transaction...</p>
+        <p className="transaction-message" role="status">
+          Loading transaction...
+        </p>
       ) : error ? (
-        <p className="transaction-error" role="alert">{error}</p>
+        <p className="transaction-error" role="alert">
+          {error}
+        </p>
       ) : sale ? (
         <>
           <header className="transaction-heading">
             <div className="transaction-title-row">
               <h1>{sale.reference}</h1>
-              <span className={`transaction-status transaction-status-${sale.status || "unknown"}`}>
+              <span
+                className={`transaction-status transaction-status-${sale.status || "unknown"}`}
+              >
                 {statusLabel(sale.status)}
               </span>
             </div>
-            <p>{formatDate(sale.created_at)} | {paymentLabel(sale.payment_method)}</p>
+            <p>
+              {formatDate(sale.created_at)} |{" "}
+              {paymentLabel(sale.payment_method)}
+            </p>
           </header>
 
-          <section className="transaction-overview" aria-label="Transaction overview">
+          <section
+            className="transaction-overview"
+            aria-label="Transaction overview"
+          >
             <article className="transaction-card transaction-customer-card">
               <dl className="transaction-details">
                 <div>
@@ -139,7 +153,10 @@ export default function Transaction() {
             </article>
           </section>
 
-          <section className="transaction-line-items" aria-labelledby="transaction-items-title">
+          <section
+            className="transaction-line-items"
+            aria-labelledby="transaction-items-title"
+          >
             <h2 id="transaction-items-title">Line items</h2>
             <div className="transaction-table-wrap">
               <table className="transaction-table">
@@ -153,16 +170,28 @@ export default function Transaction() {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.length ? items.map((item) => (
-                    <tr key={item.id}>
-                      <td>{item.product?.name || "Product unavailable"}</td>
-                      <td>{item.product?.category || "Uncategorized"}</td>
-                      <td className="transaction-number">{Number(item.quantity || 0).toLocaleString("en-PH")}</td>
-                      <td className="transaction-number">{money(item.unit_price)}</td>
-                      <td className="transaction-number">{money(item.line_total)}</td>
+                  {items.length ? (
+                    items.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.product?.name || "Product unavailable"}</td>
+                        <td>{item.product?.category || "Uncategorized"}</td>
+                        <td className="transaction-number">
+                          {Number(item.quantity || 0).toLocaleString("en-PH")}
+                        </td>
+                        <td className="transaction-number">
+                          {money(item.unit_price)}
+                        </td>
+                        <td className="transaction-number">
+                          {money(item.line_total)}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td className="transaction-empty" colSpan={5}>
+                        No line items are available.
+                      </td>
                     </tr>
-                  )) : (
-                    <tr><td className="transaction-empty" colSpan={5}>No line items are available.</td></tr>
                   )}
                 </tbody>
               </table>

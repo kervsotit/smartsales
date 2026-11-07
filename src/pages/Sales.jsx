@@ -3,8 +3,18 @@ import { Link } from "react-router-dom";
 import { getSales } from "../services/api.js";
 import "./sales.css";
 
-const categories = ["All categories", "Beverages", "Coffee", "Tea", "Snacks", "Instant Food", "Household", "Personal Care"];
-const money = (value) => `PHP ${Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const categories = [
+  "All categories",
+  "Beverages",
+  "Coffee",
+  "Tea",
+  "Snacks",
+  "Instant Food",
+  "Household",
+  "Personal Care",
+];
+const money = (value) =>
+  `PHP ${Number(value || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function formatDate(value) {
   if (!value) return "N/A";
@@ -14,7 +24,8 @@ function formatDate(value) {
 
 function productSummary(items = []) {
   const names = items.map((item) => item.product?.name).filter(Boolean);
-  if (!names.length) return `${items.length} ${items.length === 1 ? "item" : "items"}`;
+  if (!names.length)
+    return `${items.length} ${items.length === 1 ? "item" : "items"}`;
   return names.length > 1 ? `${names[0]} +${names.length - 1} more` : names[0];
 }
 
@@ -29,7 +40,13 @@ export default function Sales() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState({ data: [], total: 0, last_page: 1, from: 0, to: 0 });
+  const [result, setResult] = useState({
+    data: [],
+    total: 0,
+    last_page: 1,
+    from: 0,
+    to: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -39,7 +56,10 @@ export default function Sales() {
       setLoading(true);
       setError("");
       try {
-        const response = await getSales({ search, category, from, to, page }, controller.signal);
+        const response = await getSales(
+          { search, category, from, to, page },
+          controller.signal,
+        );
         if (!controller.signal.aborted) setResult(response);
       } catch (err) {
         if (!controller.signal.aborted) setError(err.message);
@@ -61,69 +81,171 @@ export default function Sales() {
       <header className="sales-heading">
         <div>
           <h1>Sales</h1>
-          <p>Review completed and voided transactions. Search by transaction or product, then filter by category and date.</p>
+          <p>
+            Review completed and voided transactions. Search by transaction or
+            product, then filter by category and date.
+          </p>
         </div>
       </header>
 
-      <form className="sales-filters" onSubmit={(event) => event.preventDefault()}>
+      <form
+        className="sales-filters"
+        onSubmit={(event) => event.preventDefault()}
+      >
         <label className="sales-search-field">
           <span>Search</span>
-          <input value={search} onChange={(event) => updateFilter(setSearch, event.target.value)} placeholder="Transaction or product" aria-label="Search transaction or product" />
+          <input
+            value={search}
+            onChange={(event) => updateFilter(setSearch, event.target.value)}
+            placeholder="Transaction or product"
+            aria-label="Search transaction or product"
+          />
         </label>
         <label>
           <span>Category</span>
-          <select value={category} onChange={(event) => updateFilter(setCategory, event.target.value)} aria-label="Filter by category">
-            {categories.map((item) => <option key={item} value={item === "All categories" ? "" : item}>{item}</option>)}
+          <select
+            value={category}
+            onChange={(event) => updateFilter(setCategory, event.target.value)}
+            aria-label="Filter by category"
+          >
+            {categories.map((item) => (
+              <option key={item} value={item === "All categories" ? "" : item}>
+                {item}
+              </option>
+            ))}
           </select>
         </label>
         <label>
           <span>From</span>
-          <input type="date" value={from} max={to || undefined} onChange={(event) => updateFilter(setFrom, event.target.value)} aria-label="From date" />
+          <input
+            type="date"
+            value={from}
+            max={to || undefined}
+            onChange={(event) => updateFilter(setFrom, event.target.value)}
+            aria-label="From date"
+          />
         </label>
         <label>
           <span>To</span>
-          <input type="date" value={to} min={from || undefined} onChange={(event) => updateFilter(setTo, event.target.value)} aria-label="To date" />
+          <input
+            type="date"
+            value={to}
+            min={from || undefined}
+            onChange={(event) => updateFilter(setTo, event.target.value)}
+            aria-label="To date"
+          />
         </label>
-        <button className="sales-reset" type="button" onClick={() => { setSearch(""); setCategory(""); setFrom(""); setTo(""); setPage(1); }}>Clear filters</button>
+        <button
+          className="sales-reset"
+          type="button"
+          onClick={() => {
+            setSearch("");
+            setCategory("");
+            setFrom("");
+            setTo("");
+            setPage(1);
+          }}
+        >
+          Clear filters
+        </button>
       </form>
 
       <div className="sales-summary" aria-live="polite">
-        {loading ? "Loading transactions…" : result.total ? `Showing ${result.from}-${result.to} of ${result.total} transactions` : "No transactions match these filters"}
+        {loading
+          ? "Loading transactions…"
+          : result.total
+            ? `Showing ${result.from}-${result.to} of ${result.total} transactions`
+            : "No transactions match these filters"}
       </div>
 
-      {error && <div className="sales-error" role="alert">{error}</div>}
+      {error && (
+        <div className="sales-error" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="sales-table-wrap">
         <table className="sales-table">
           <thead>
-            <tr><th>Transaction</th><th>Date</th><th>Product</th><th>Payment</th><th className="sales-number">Total</th><th>Status</th></tr>
+            <tr>
+              <th>Transaction</th>
+              <th>Date</th>
+              <th>Product</th>
+              <th>Payment</th>
+              <th className="sales-number">Total</th>
+              <th>Status</th>
+            </tr>
           </thead>
           <tbody>
-            {loading ? <tr><td className="sales-empty" colSpan={6}>Loading transactions…</td></tr> : result.data.length === 0 ? <tr><td className="sales-empty" colSpan={6}>No sales found for the selected filters.</td></tr> : result.data.map((sale) => (
-              <tr key={sale.id}>
-                <td className="sales-reference"><Link className="sales-reference-link" to={`/admin/transaction/${sale.id}`}>{sale.reference}</Link></td>
-                <td>{formatDate(sale.created_at)}</td>
-                <td>{productSummary(sale.items || [])}</td>
-                <td>{sale.payment_method === "gcash" ? "GCash" : (sale.payment_method || "Cash").replace(/^./, (letter) => letter.toUpperCase())}</td>
-                <td className="sales-number">{money(sale.total)}</td>
-                <td><span className={`sales-status sales-status-${sale.status}`}>{statusLabel(sale.status)}</span></td>
+            {loading ? (
+              <tr>
+                <td className="sales-empty" colSpan={6}>
+                  Loading transactions…
+                </td>
               </tr>
-            ))}
+            ) : result.data.length === 0 ? (
+              <tr>
+                <td className="sales-empty" colSpan={6}>
+                  No sales found for the selected filters.
+                </td>
+              </tr>
+            ) : (
+              result.data.map((sale) => (
+                <tr key={sale.id}>
+                  <td className="sales-reference">
+                    <Link
+                      className="sales-reference-link"
+                      to={`/admin/transaction/${sale.id}`}
+                    >
+                      {sale.reference}
+                    </Link>
+                  </td>
+                  <td>{formatDate(sale.created_at)}</td>
+                  <td>{productSummary(sale.items || [])}</td>
+                  <td>
+                    {sale.payment_method === "gcash"
+                      ? "GCash"
+                      : (sale.payment_method || "Cash").replace(
+                          /^./,
+                          (letter) => letter.toUpperCase(),
+                        )}
+                  </td>
+                  <td className="sales-number">{money(sale.total)}</td>
+                  <td>
+                    <span
+                      className={`sales-status sales-status-${sale.status}`}
+                    >
+                      {statusLabel(sale.status)}
+                    </span>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
       <footer className="sales-pagination">
-        <span>Page {page} of {result.last_page || 1}</span>
+        <span>
+          Page {page} of {result.last_page || 1}
+        </span>
         <div>
-          <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Previous</button>
-          <button type="button" disabled={page >= (result.last_page || 1) || loading} onClick={() => setPage((value) => value + 1)}>Next</button>
+          <button
+            type="button"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((value) => value - 1)}
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={page >= (result.last_page || 1) || loading}
+            onClick={() => setPage((value) => value + 1)}
+          >
+            Next
+          </button>
         </div>
       </footer>
     </section>
   );
 }
-
-
-
-

@@ -138,7 +138,9 @@ export default function Cashier() {
         }
         setProducts(all.filter((item) => item.is_active));
       } catch {
-        setNotice(`Sale ${sale.reference} completed. Reload products before starting the next order.`);
+        setNotice(
+          `Sale ${sale.reference} completed. Reload products before starting the next order.`,
+        );
       }
     } catch (err) {
       setError(err.message);
@@ -193,16 +195,16 @@ export default function Cashier() {
               and record payments quickly and accurately.
             </p>
           </div>
-        {error && (
-          <div className="cashier-alert" role="alert">
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="cashier-notice" role="status">
-            {notice}
-          </div>
-        )}
+          {error && (
+            <div className="cashier-alert" role="alert">
+              {error}
+            </div>
+          )}
+          {notice && (
+            <div className="cashier-notice" role="status">
+              {notice}
+            </div>
+          )}
         </header>
         <label className="cashier-search">
           <span className="cashier-search-icon" aria-hidden="true" />
@@ -397,8 +399,3 @@ export default function Cashier() {
     </div>
   );
 }
-
-
-
-
-

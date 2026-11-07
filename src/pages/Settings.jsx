@@ -43,7 +43,14 @@ function mergeSettings(saved, fallback) {
   };
 }
 
-function TextField({ label, value, onChange, type = "text", readOnly = false, autoComplete }) {
+function TextField({
+  label,
+  value,
+  onChange,
+  type = "text",
+  readOnly = false,
+  autoComplete,
+}) {
   return (
     <label className="settings-field">
       <span>{label}</span>
@@ -143,7 +150,10 @@ export default function Settings() {
     setError("");
     setNotice("");
 
-    if (form.account.new_password && form.account.new_password !== form.account.new_password_confirmation) {
+    if (
+      form.account.new_password &&
+      form.account.new_password !== form.account.new_password_confirmation
+    ) {
       setError("The new password and confirmation do not match.");
       return;
     }
@@ -172,44 +182,147 @@ export default function Settings() {
         <header className="settings-heading">
           <div>
             <h1>Settings</h1>
-            <p>Store profile, account, notifications, and how dates and currency appear.</p>
+            <p>
+              Store profile, account, notifications, and how dates and currency
+              appear.
+            </p>
           </div>
-          <button className="settings-save" type="submit" disabled={loading || saving}>
+          <button
+            className="settings-save"
+            type="submit"
+            disabled={loading || saving}
+          >
             {saving ? "Saving..." : "Save changes"}
           </button>
         </header>
 
-        {error && <p className="settings-message settings-error" role="alert">{error}</p>}
-        {notice && <p className="settings-message settings-success" role="status">{notice}</p>}
-        {loading && <p className="settings-loading" role="status">Loading settings...</p>}
+        {error && (
+          <p className="settings-message settings-error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="settings-message settings-success" role="status">
+            {notice}
+          </p>
+        )}
+        {loading && (
+          <p className="settings-loading" role="status">
+            Loading settings...
+          </p>
+        )}
 
-        <section className="settings-card" aria-labelledby="settings-business-title">
+        <section
+          className="settings-card"
+          aria-labelledby="settings-business-title"
+        >
           <h2 id="settings-business-title">Business information</h2>
           <div className="settings-fields settings-business-fields">
-            <TextField label="Business name" value={form.business.name} onChange={(event) => updateField("business", "name", event.target.value)} />
-            <TextField label="Business type" value={form.business.type} onChange={(event) => updateField("business", "type", event.target.value)} />
-            <TextField label="Street address" value={form.business.street_address} onChange={(event) => updateField("business", "street_address", event.target.value)} />
-            <TextField label="City" value={form.business.city} onChange={(event) => updateField("business", "city", event.target.value)} />
-            <TextField label="Phone" value={form.business.phone} onChange={(event) => updateField("business", "phone", event.target.value)} />
+            <TextField
+              label="Business name"
+              value={form.business.name}
+              onChange={(event) =>
+                updateField("business", "name", event.target.value)
+              }
+            />
+            <TextField
+              label="Business type"
+              value={form.business.type}
+              onChange={(event) =>
+                updateField("business", "type", event.target.value)
+              }
+            />
+            <TextField
+              label="Street address"
+              value={form.business.street_address}
+              onChange={(event) =>
+                updateField("business", "street_address", event.target.value)
+              }
+            />
+            <TextField
+              label="City"
+              value={form.business.city}
+              onChange={(event) =>
+                updateField("business", "city", event.target.value)
+              }
+            />
+            <TextField
+              label="Phone"
+              value={form.business.phone}
+              onChange={(event) =>
+                updateField("business", "phone", event.target.value)
+              }
+            />
           </div>
         </section>
 
-        <section className="settings-card" aria-labelledby="settings-account-title">
+        <section
+          className="settings-card"
+          aria-labelledby="settings-account-title"
+        >
           <h2 id="settings-account-title">Account settings</h2>
           <div className="settings-fields settings-account-fields">
-            <TextField label="Full name" value={form.account.name} onChange={(event) => updateField("account", "name", event.target.value)} autoComplete="name" />
-            <TextField label="Email" type="email" value={form.account.email} onChange={(event) => updateField("account", "email", event.target.value)} autoComplete="email" />
+            <TextField
+              label="Full name"
+              value={form.account.name}
+              onChange={(event) =>
+                updateField("account", "name", event.target.value)
+              }
+              autoComplete="name"
+            />
+            <TextField
+              label="Email"
+              type="email"
+              value={form.account.email}
+              onChange={(event) =>
+                updateField("account", "email", event.target.value)
+              }
+              autoComplete="email"
+            />
             <TextField label="Role" value={form.account.role} readOnly />
             {form.account.new_password && (
-              <TextField label="Current password" type="password" value={form.account.current_password} onChange={(event) => updateField("account", "current_password", event.target.value)} autoComplete="current-password" />
+              <TextField
+                label="Current password"
+                type="password"
+                value={form.account.current_password}
+                onChange={(event) =>
+                  updateField("account", "current_password", event.target.value)
+                }
+                autoComplete="current-password"
+              />
             )}
-            <TextField label="New password" type="password" value={form.account.new_password} onChange={(event) => updateField("account", "new_password", event.target.value)} autoComplete="new-password" />
-            <TextField label="Confirm password" type="password" value={form.account.new_password_confirmation} onChange={(event) => updateField("account", "new_password_confirmation", event.target.value)} autoComplete="new-password" />
+            <TextField
+              label="New password"
+              type="password"
+              value={form.account.new_password}
+              onChange={(event) =>
+                updateField("account", "new_password", event.target.value)
+              }
+              autoComplete="new-password"
+            />
+            <TextField
+              label="Confirm password"
+              type="password"
+              value={form.account.new_password_confirmation}
+              onChange={(event) =>
+                updateField(
+                  "account",
+                  "new_password_confirmation",
+                  event.target.value,
+                )
+              }
+              autoComplete="new-password"
+            />
           </div>
-          <p className="settings-hint">Changing your password requires your current password.</p>
+          <p className="settings-hint">
+            Changing your password requires your current password.
+          </p>
         </section>
 
-        <section className="settings-card" aria-labelledby="settings-notifications-title">
+        <section
+          className="settings-card"
+          aria-labelledby="settings-notifications-title"
+        >
           <h2 id="settings-notifications-title">Notification settings</h2>
           <div className="settings-notifications">
             {notificationOptions.map((option) => (
@@ -224,7 +337,13 @@ export default function Settings() {
                   role="switch"
                   aria-checked={Boolean(form.notifications[option.key])}
                   aria-label={option.title}
-                  onClick={() => updateField("notifications", option.key, !form.notifications[option.key])}
+                  onClick={() =>
+                    updateField(
+                      "notifications",
+                      option.key,
+                      !form.notifications[option.key],
+                    )
+                  }
                 >
                   <span />
                 </button>
@@ -233,12 +352,20 @@ export default function Settings() {
           </div>
         </section>
 
-        <section className="settings-card" aria-labelledby="settings-preferences-title">
+        <section
+          className="settings-card"
+          aria-labelledby="settings-preferences-title"
+        >
           <h2 id="settings-preferences-title">System preferences</h2>
           <div className="settings-fields settings-preference-fields">
             <label className="settings-field">
               <span>Currency</span>
-              <select value={form.preferences.currency} onChange={(event) => updateField("preferences", "currency", event.target.value)}>
+              <select
+                value={form.preferences.currency}
+                onChange={(event) =>
+                  updateField("preferences", "currency", event.target.value)
+                }
+              >
                 <option value="USD">USD - US dollar</option>
                 <option value="PHP">PHP - Philippine peso</option>
                 <option value="EUR">EUR - Euro</option>
@@ -246,7 +373,12 @@ export default function Settings() {
             </label>
             <label className="settings-field">
               <span>Date format</span>
-              <select value={form.preferences.date_format} onChange={(event) => updateField("preferences", "date_format", event.target.value)}>
+              <select
+                value={form.preferences.date_format}
+                onChange={(event) =>
+                  updateField("preferences", "date_format", event.target.value)
+                }
+              >
                 <option value="MMM d, yyyy">Sep 27, 2026</option>
                 <option value="d MMM yyyy">27 Sep 2026</option>
                 <option value="yyyy-MM-dd">2026-09-27</option>
@@ -254,13 +386,24 @@ export default function Settings() {
             </label>
             <label className="settings-field">
               <span>Week starts on</span>
-              <select value={form.preferences.week_starts_on} onChange={(event) => updateField("preferences", "week_starts_on", event.target.value)}>
+              <select
+                value={form.preferences.week_starts_on}
+                onChange={(event) =>
+                  updateField(
+                    "preferences",
+                    "week_starts_on",
+                    event.target.value,
+                  )
+                }
+              >
                 <option value="monday">Monday</option>
                 <option value="sunday">Sunday</option>
               </select>
             </label>
           </div>
-          <p className="settings-hint">Example: {formatExample(form.preferences.date_format)}</p>
+          <p className="settings-hint">
+            Example: {formatExample(form.preferences.date_format)}
+          </p>
         </section>
       </form>
     </main>

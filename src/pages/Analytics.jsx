@@ -8,7 +8,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { getDashboardSummary, getSalesByCategory, getSalesPerformance, getTopProducts, getProductPerformance } from "../services/api.js";
+import {
+  getDashboardSummary,
+  getSalesByCategory,
+  getSalesPerformance,
+  getTopProducts,
+  getProductPerformance,
+} from "../services/api.js";
 import "./analytics.css";
 
 const periods = [
@@ -72,7 +78,10 @@ export default function Analytics() {
       setLoading(true);
       setError("");
       try {
-        const result = await getDashboardSummary(selectedPeriod, controller.signal);
+        const result = await getDashboardSummary(
+          selectedPeriod,
+          controller.signal,
+        );
         if (!controller.signal.aborted) setSummary(result);
       } catch (err) {
         if (!controller.signal.aborted)
@@ -93,14 +102,23 @@ export default function Analytics() {
       setTrendLoading(true);
       setTrendError("");
       try {
-        const result = await getSalesPerformance(selectedPeriod, controller.signal);
+        const result = await getSalesPerformance(
+          selectedPeriod,
+          controller.signal,
+        );
         if (!controller.signal.aborted) {
-          setPreviousTrend((result.previous_period || []).map((point) => Number(point.revenue || 0)));
-          setTrend((result.current_period || []).map((point) => ({
-            ...point,
-            label: dateLabel(point.date),
-            revenue: Number(point.revenue || 0),
-          })));
+          setPreviousTrend(
+            (result.previous_period || []).map((point) =>
+              Number(point.revenue || 0),
+            ),
+          );
+          setTrend(
+            (result.current_period || []).map((point) => ({
+              ...point,
+              label: dateLabel(point.date),
+              revenue: Number(point.revenue || 0),
+            })),
+          );
         }
       } catch (err) {
         if (!controller.signal.aborted)
@@ -114,7 +132,6 @@ export default function Analytics() {
     return () => controller.abort();
   }, [selectedPeriod]);
 
-
   useEffect(() => {
     const controller = new AbortController();
 
@@ -122,7 +139,10 @@ export default function Analytics() {
       setCategoryLoading(true);
       setCategoryError("");
       try {
-        const result = await getSalesByCategory(selectedPeriod, controller.signal);
+        const result = await getSalesByCategory(
+          selectedPeriod,
+          controller.signal,
+        );
         if (!controller.signal.aborted) setCategories(result.categories || []);
       } catch (err) {
         if (!controller.signal.aborted)
@@ -144,7 +164,8 @@ export default function Analytics() {
       setProductError("");
       try {
         const result = await getTopProducts(selectedPeriod, controller.signal);
-        if (!controller.signal.aborted) setTopProduct(result.products?.[0] || null);
+        if (!controller.signal.aborted)
+          setTopProduct(result.products?.[0] || null);
       } catch (err) {
         if (!controller.signal.aborted)
           setProductError(err.message || "Unable to load top products.");
@@ -164,11 +185,16 @@ export default function Analytics() {
       setPerformanceLoading(true);
       setPerformanceError("");
       try {
-        const result = await getProductPerformance(selectedPeriod, controller.signal);
+        const result = await getProductPerformance(
+          selectedPeriod,
+          controller.signal,
+        );
         if (!controller.signal.aborted) setPerformance(result.products || []);
       } catch (err) {
         if (!controller.signal.aborted)
-          setPerformanceError(err.message || "Unable to load product performance.");
+          setPerformanceError(
+            err.message || "Unable to load product performance.",
+          );
       } finally {
         if (!controller.signal.aborted) setPerformanceLoading(false);
       }
@@ -177,12 +203,20 @@ export default function Analytics() {
     loadPerformance();
     return () => controller.abort();
   }, [selectedPeriod]);
-  const maxProductRevenue = Math.max(...performance.map((product) => Number(product.revenue)), 0);
-  const currentRevenue = trend.reduce((total, point) => total + point.revenue, 0);
-  const priorRevenue = previousTrend?.reduce((total, value) => total + value, 0) ?? null;
-  const revenueChange = priorRevenue > 0
-    ? ((currentRevenue - priorRevenue) / priorRevenue) * 100
-    : null;
+  const maxProductRevenue = Math.max(
+    ...performance.map((product) => Number(product.revenue)),
+    0,
+  );
+  const currentRevenue = trend.reduce(
+    (total, point) => total + point.revenue,
+    0,
+  );
+  const priorRevenue =
+    previousTrend?.reduce((total, value) => total + value, 0) ?? null;
+  const revenueChange =
+    priorRevenue > 0
+      ? ((currentRevenue - priorRevenue) / priorRevenue) * 100
+      : null;
   const trendReady = !trendLoading && !trendError && previousTrend !== null;
   const categoriesReady = !categoryLoading && !categoryError;
   const productReady = !productLoading && !productError;
@@ -191,27 +225,46 @@ export default function Analytics() {
 
   if (trendReady) {
     if (priorRevenue > 0) {
-      const direction = revenueChange > 0 ? "increased" : revenueChange < 0 ? "decreased" : "was unchanged";
-      insights.push(`Revenue ${direction} by ${Math.abs(revenueChange).toFixed(1)}% compared with the previous period.`);
+      const direction =
+        revenueChange > 0
+          ? "increased"
+          : revenueChange < 0
+            ? "decreased"
+            : "was unchanged";
+      insights.push(
+        `Revenue ${direction} by ${Math.abs(revenueChange).toFixed(1)}% compared with the previous period.`,
+      );
     } else if (currentRevenue > 0) {
-      insights.push(`Revenue reached ${money(currentRevenue)}; there was no previous-period revenue to compare.`);
+      insights.push(
+        `Revenue reached ${money(currentRevenue)}; there was no previous-period revenue to compare.`,
+      );
     } else {
       insights.push("No revenue was recorded in either period.");
     }
   }
   if (categoriesReady && categories[0]) {
-    const share = Number(categories[0].share).toLocaleString("en-PH", { maximumFractionDigits: 1 });
+    const share = Number(categories[0].share).toLocaleString("en-PH", {
+      maximumFractionDigits: 1,
+    });
     insights.push(`${categories[0].category} generated ${share}% of revenue.`);
   }
   if (productReady && topProduct) {
     const units = Number(topProduct.units_sold).toLocaleString("en-PH");
-    insights.push(`${topProduct.product} sold ${units} units for ${money(topProduct.revenue)}.`);
+    insights.push(
+      `${topProduct.product} sold ${units} units for ${money(topProduct.revenue)}.`,
+    );
   }
   const metrics = [
     { label: "Revenue", value: money(summary?.total_sales) },
-    { label: "Orders", value: Number(summary?.total_orders || 0).toLocaleString("en-PH") },
+    {
+      label: "Orders",
+      value: Number(summary?.total_orders || 0).toLocaleString("en-PH"),
+    },
     { label: "Average order", value: money(summary?.average_sales) },
-    { label: "Active products", value: Number(summary?.total_products || 0).toLocaleString("en-PH") },
+    {
+      label: "Active products",
+      value: Number(summary?.total_products || 0).toLocaleString("en-PH"),
+    },
   ];
 
   return (
@@ -237,107 +290,147 @@ export default function Analytics() {
       </header>
 
       {error ? (
-        <p className="analytics-error" role="alert">{error}</p>
+        <p className="analytics-error" role="alert">
+          {error}
+        </p>
       ) : (
         <section className="analytics-metrics" aria-label="Sales summary">
           {metrics.map((metric) => (
             <article className="analytics-metric" key={metric.label}>
               <h2>{metric.label}</h2>
               <p aria-live="polite">{loading ? "Loading..." : metric.value}</p>
-              <span>{periods.find((period) => period.value === selectedPeriod)?.label}</span>
+              <span>
+                {
+                  periods.find((period) => period.value === selectedPeriod)
+                    ?.label
+                }
+              </span>
             </article>
           ))}
         </section>
       )}
 
       <div className="analytics-visuals">
-      <section className="analytics-panel analytics-trend-panel" aria-labelledby="analytics-trend-title">
-        <div className="analytics-panel-heading">
-          <div>
-            <h2 id="analytics-trend-title">Revenue trend</h2>
-            <p>Daily sales over the selected period</p>
+        <section
+          className="analytics-panel analytics-trend-panel"
+          aria-labelledby="analytics-trend-title"
+        >
+          <div className="analytics-panel-heading">
+            <div>
+              <h2 id="analytics-trend-title">Revenue trend</h2>
+              <p>Daily sales over the selected period</p>
+            </div>
           </div>
-        </div>
-        {trendError ? (
-          <p className="analytics-error" role="alert">{trendError}</p>
-        ) : trendLoading ? (
-          <p className="analytics-chart-message" role="status">Loading revenue trend...</p>
-        ) : (
-          <div className="analytics-chart" role="img" aria-label="Daily revenue line chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#e9edf2" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 10, fill: "#91a0b5" }}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={24}
-                />
-                <YAxis
-                  tick={{ fontSize: 10, fill: "#91a0b5" }}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={compactMoney}
-                  width={58}
-                />
-                <Tooltip content={<RevenueTooltip />} />
-                <Line
-                  type="monotone"
-                  dataKey="revenue"
-                  name="Revenue"
-                  stroke="#2864eb"
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </section>
-
-      <section className="analytics-panel analytics-category-panel" aria-labelledby="analytics-category-title">
-        <div className="analytics-panel-heading">
-          <div>
-            <h2 id="analytics-category-title">Sales by category</h2>
-            <p>Share of revenue for the selected period</p>
-          </div>
-        </div>
-        {categoryError ? (
-          <p className="analytics-error" role="alert">{categoryError}</p>
-        ) : categoryLoading ? (
-          <p className="analytics-chart-message" role="status">Loading category sales...</p>
-        ) : categories.length === 0 ? (
-          <p className="analytics-chart-message">No category sales for this period.</p>
-        ) : (
-          <ul className="analytics-category-list">
-            {categories.map((category, index) => (
-              <li className="analytics-category-row" key={category.category}>
-                <div className="analytics-category-label">
-                  <span>{category.category}</span>
-                  <strong>{Number(category.share).toLocaleString("en-PH", { maximumFractionDigits: 1 })}%</strong>
-                </div>
-                <div
-                  className="analytics-category-track"
-                  role="progressbar"
-                  aria-label={`${category.category} revenue share`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Number(category.share)}
+          {trendError ? (
+            <p className="analytics-error" role="alert">
+              {trendError}
+            </p>
+          ) : trendLoading ? (
+            <p className="analytics-chart-message" role="status">
+              Loading revenue trend...
+            </p>
+          ) : (
+            <div
+              className="analytics-chart"
+              role="img"
+              aria-label="Daily revenue line chart"
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={trend}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
-                  <span
-                    className={`analytics-category-fill color-${index % 6}`}
-                    style={{ width: `${Math.min(Number(category.share) || 0, 100)}%` }}
+                  <CartesianGrid stroke="#e9edf2" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={{ fontSize: 10, fill: "#91a0b5" }}
+                    tickLine={false}
+                    axisLine={false}
+                    minTickGap={24}
                   />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  <YAxis
+                    tick={{ fontSize: 10, fill: "#91a0b5" }}
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={compactMoney}
+                    width={58}
+                  />
+                  <Tooltip content={<RevenueTooltip />} />
+                  <Line
+                    type="monotone"
+                    dataKey="revenue"
+                    name="Revenue"
+                    stroke="#2864eb"
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 4 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </section>
+
+        <section
+          className="analytics-panel analytics-category-panel"
+          aria-labelledby="analytics-category-title"
+        >
+          <div className="analytics-panel-heading">
+            <div>
+              <h2 id="analytics-category-title">Sales by category</h2>
+              <p>Share of revenue for the selected period</p>
+            </div>
+          </div>
+          {categoryError ? (
+            <p className="analytics-error" role="alert">
+              {categoryError}
+            </p>
+          ) : categoryLoading ? (
+            <p className="analytics-chart-message" role="status">
+              Loading category sales...
+            </p>
+          ) : categories.length === 0 ? (
+            <p className="analytics-chart-message">
+              No category sales for this period.
+            </p>
+          ) : (
+            <ul className="analytics-category-list">
+              {categories.map((category, index) => (
+                <li className="analytics-category-row" key={category.category}>
+                  <div className="analytics-category-label">
+                    <span>{category.category}</span>
+                    <strong>
+                      {Number(category.share).toLocaleString("en-PH", {
+                        maximumFractionDigits: 1,
+                      })}
+                      %
+                    </strong>
+                  </div>
+                  <div
+                    className="analytics-category-track"
+                    role="progressbar"
+                    aria-label={`${category.category} revenue share`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Number(category.share)}
+                  >
+                    <span
+                      className={`analytics-category-fill color-${index % 6}`}
+                      style={{
+                        width: `${Math.min(Number(category.share) || 0, 100)}%`,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
-      <section className="analytics-panel analytics-insights-panel" aria-labelledby="analytics-insights-title">
+      <section
+        className="analytics-panel analytics-insights-panel"
+        aria-labelledby="analytics-insights-title"
+      >
         <div className="analytics-panel-heading">
           <div>
             <h2 id="analytics-insights-title">Key insights</h2>
@@ -345,23 +438,34 @@ export default function Analytics() {
           </div>
         </div>
         {insightsLoading ? (
-          <p className="analytics-chart-message" role="status">Loading key insights...</p>
+          <p className="analytics-chart-message" role="status">
+            Loading key insights...
+          </p>
         ) : (
           <>
             {(trendError || categoryError || productError) && (
-              <p className="analytics-error" role="alert">Some insights could not be loaded.</p>
+              <p className="analytics-error" role="alert">
+                Some insights could not be loaded.
+              </p>
             )}
             {insights.length ? (
               <ul className="analytics-insights-list">
-                {insights.map((insight) => <li key={insight}>{insight}</li>)}
+                {insights.map((insight) => (
+                  <li key={insight}>{insight}</li>
+                ))}
               </ul>
             ) : (
-              <p className="analytics-chart-message">No insight data is available for this period.</p>
+              <p className="analytics-chart-message">
+                No insight data is available for this period.
+              </p>
             )}
           </>
         )}
       </section>
-      <section className="analytics-panel analytics-product-panel" aria-labelledby="analytics-product-title">
+      <section
+        className="analytics-panel analytics-product-panel"
+        aria-labelledby="analytics-product-title"
+      >
         <div className="analytics-panel-heading">
           <div>
             <h2 id="analytics-product-title">Product performance</h2>
@@ -369,16 +473,23 @@ export default function Analytics() {
           </div>
         </div>
         {performanceError ? (
-          <p className="analytics-error" role="alert">{performanceError}</p>
+          <p className="analytics-error" role="alert">
+            {performanceError}
+          </p>
         ) : performanceLoading ? (
-          <p className="analytics-chart-message" role="status">Loading product performance...</p>
+          <p className="analytics-chart-message" role="status">
+            Loading product performance...
+          </p>
         ) : performance.length === 0 ? (
-          <p className="analytics-chart-message">No product sales for this period.</p>
+          <p className="analytics-chart-message">
+            No product sales for this period.
+          </p>
         ) : (
           <ol className="analytics-product-list">
             {performance.map((product) => {
               const revenue = Number(product.revenue || 0);
-              const barWidth = maxProductRevenue > 0 ? (revenue / maxProductRevenue) * 100 : 0;
+              const barWidth =
+                maxProductRevenue > 0 ? (revenue / maxProductRevenue) * 100 : 0;
               return (
                 <li className="analytics-product-row" key={product.product_id}>
                   <div className="analytics-product-name">
@@ -395,7 +506,9 @@ export default function Analytics() {
                   >
                     <span style={{ width: `${barWidth}%` }} />
                   </div>
-                  <strong className="analytics-product-revenue">{money(revenue)}</strong>
+                  <strong className="analytics-product-revenue">
+                    {money(revenue)}
+                  </strong>
                 </li>
               );
             })}

@@ -18,15 +18,18 @@ const horizons = [
   { label: "Next quarter", days: 90 },
 ];
 
-const money = (value) => `PHP ${Number(value || 0).toLocaleString("en-PH", {
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-})}`;
-const exactMoney = (value) => `PHP ${Number(value || 0).toLocaleString("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})}`;
-const percentage = (value) => value == null ? "N/A" : `${value > 0 ? "+" : ""}${Number(value).toFixed(1)}%`;
+const money = (value) =>
+  `PHP ${Number(value || 0).toLocaleString("en-PH", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })}`;
+const exactMoney = (value) =>
+  `PHP ${Number(value || 0).toLocaleString("en-PH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+const percentage = (value) =>
+  value == null ? "N/A" : `${value > 0 ? "+" : ""}${Number(value).toFixed(1)}%`;
 
 function dateLabel(value) {
   return new Date(`${value}T00:00:00`).toLocaleDateString("en-PH", {
@@ -40,11 +43,13 @@ function ForecastTooltip({ active, payload, label }) {
   return (
     <div className="forecast-tooltip">
       <strong>{label}</strong>
-      {payload.filter((point) => point.value != null).map((point) => (
-        <span key={point.dataKey} style={{ color: point.color }}>
-          {point.name}: {exactMoney(point.value)}
-        </span>
-      ))}
+      {payload
+        .filter((point) => point.value != null)
+        .map((point) => (
+          <span key={point.dataKey} style={{ color: point.color }}>
+            {point.name}: {exactMoney(point.value)}
+          </span>
+        ))}
     </div>
   );
 }
@@ -65,7 +70,8 @@ export default function Forecasting() {
         const result = await getDartsForecast(90, controller.signal);
         if (!controller.signal.aborted) setForecastData(result);
       } catch (requestError) {
-        if (!controller.signal.aborted) setError(requestError.message || "Unable to load the forecast.");
+        if (!controller.signal.aborted)
+          setError(requestError.message || "Unable to load the forecast.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -74,14 +80,23 @@ export default function Forecasting() {
     return () => controller.abort();
   }, [refreshKey]);
 
-  const activeHorizon = horizons.find((item) => item.days === selectedHorizon) || horizons[1];
+  const activeHorizon =
+    horizons.find((item) => item.days === selectedHorizon) || horizons[1];
   const forecastPoints = forecastData?.forecast || [];
   const historyPoints = forecastData?.history || [];
   const selectedForecast = forecastPoints.slice(0, selectedHorizon);
   const selectedHistory = historyPoints.slice(-Math.max(30, selectedHorizon));
-  const projectedSales = selectedForecast.reduce((sum, point) => sum + Number(point.sales || 0), 0);
-  const previousSales = historyPoints.slice(-selectedHorizon).reduce((sum, point) => sum + Number(point.sales || 0), 0);
-  const growth = previousSales > 0 ? ((projectedSales - previousSales) / previousSales) * 100 : null;
+  const projectedSales = selectedForecast.reduce(
+    (sum, point) => sum + Number(point.sales || 0),
+    0,
+  );
+  const previousSales = historyPoints
+    .slice(-selectedHorizon)
+    .reduce((sum, point) => sum + Number(point.sales || 0), 0);
+  const growth =
+    previousSales > 0
+      ? ((projectedSales - previousSales) / previousSales) * 100
+      : null;
 
   const chartData = useMemo(() => {
     const history = selectedHistory.map((point) => ({
@@ -91,7 +106,8 @@ export default function Forecasting() {
       forecast: null,
     }));
     if (history.length && selectedForecast.length) {
-      history[history.length - 1].forecast = history[history.length - 1].recorded;
+      history[history.length - 1].forecast =
+        history[history.length - 1].recorded;
     }
     return [
       ...history,
@@ -104,10 +120,17 @@ export default function Forecasting() {
     ];
   }, [selectedForecast, selectedHistory]);
 
-  const firstForecastLabel = selectedForecast.length ? dateLabel(selectedForecast[0].date) : undefined;
-  const forecastByHorizon = (days) => forecastPoints.slice(0, days).reduce((sum, point) => sum + Number(point.sales || 0), 0);
+  const firstForecastLabel = selectedForecast.length
+    ? dateLabel(selectedForecast[0].date)
+    : undefined;
+  const forecastByHorizon = (days) =>
+    forecastPoints
+      .slice(0, days)
+      .reduce((sum, point) => sum + Number(point.sales || 0), 0);
   const growthByHorizon = (days) => {
-    const prior = historyPoints.slice(-days).reduce((sum, point) => sum + Number(point.sales || 0), 0);
+    const prior = historyPoints
+      .slice(-days)
+      .reduce((sum, point) => sum + Number(point.sales || 0), 0);
     if (!prior) return null;
     return ((forecastByHorizon(days) - prior) / prior) * 100;
   };
@@ -117,9 +140,16 @@ export default function Forecasting() {
       <header className="forecasting-heading">
         <div>
           <h1>Forecasting</h1>
-          <p>Expected sales based on this store's own history. Recorded sales stay separate from the prediction.</p>
+          <p>
+            Expected sales based on this store's own history. Recorded sales
+            stay separate from the prediction.
+          </p>
         </div>
-        <div className="forecasting-horizons" role="group" aria-label="Forecast period">
+        <div
+          className="forecasting-horizons"
+          role="group"
+          aria-label="Forecast period"
+        >
           {horizons.map((item) => (
             <button
               key={item.days}
@@ -139,7 +169,17 @@ export default function Forecasting() {
           <span>Forecasted sales</span>
           <strong>{forecastData ? money(projectedSales) : "—"}</strong>
           <small>{`Next ${activeHorizon.days} days`}</small>
-          <em className={growth == null ? "is-neutral" : growth >= 0 ? "is-positive" : "is-negative"}>{percentage(growth)}</em>
+          <em
+            className={
+              growth == null
+                ? "is-neutral"
+                : growth >= 0
+                  ? "is-positive"
+                  : "is-negative"
+            }
+          >
+            {percentage(growth)}
+          </em>
         </article>
         <article className="forecast-metric">
           <span>Expected growth</span>
@@ -148,38 +188,109 @@ export default function Forecasting() {
         </article>
         <article className="forecast-metric">
           <span>Forecast accuracy</span>
-          <strong>{forecastData?.accuracy_percentage == null ? "—" : `${Number(forecastData.accuracy_percentage).toFixed(1)}%`}</strong>
+          <strong>
+            {forecastData?.accuracy_percentage == null
+              ? "—"
+              : `${Number(forecastData.accuracy_percentage).toFixed(1)}%`}
+          </strong>
           <small>14-day historical holdout</small>
         </article>
       </div>
 
-      <section className="forecasting-chart-panel" aria-label="Sales forecast chart">
+      <section
+        className="forecasting-chart-panel"
+        aria-label="Sales forecast chart"
+      >
         <div className="forecasting-chart-heading">
           <h2>{`Recorded sales and the next ${activeHorizon.days} days`}</h2>
-          <p>Forecast is calculated from 90 days of recorded sales and repeated weekly patterns.</p>
+          <p>
+            Forecast is calculated from 90 days of recorded sales and repeated
+            weekly patterns.
+          </p>
           <div className="forecasting-legend">
-            <span><i className="legend-recorded" />Recorded</span>
-            <span><i className="legend-forecast" />Forecast</span>
+            <span>
+              <i className="legend-recorded" />
+              Recorded
+            </span>
+            <span>
+              <i className="legend-forecast" />
+              Forecast
+            </span>
           </div>
         </div>
         {loading ? (
-          <div className="forecasting-chart-message" role="status">Calculating forecast…</div>
+          <div className="forecasting-chart-message" role="status">
+            Calculating forecast…
+          </div>
         ) : error ? (
-          <div className="forecasting-chart-message forecasting-error" role="alert">
+          <div
+            className="forecasting-chart-message forecasting-error"
+            role="alert"
+          >
             <span>{error}</span>
-            <button type="button" onClick={() => setRefreshKey((value) => value + 1)}>Retry</button>
+            <button
+              type="button"
+              onClick={() => setRefreshKey((value) => value + 1)}
+            >
+              Retry
+            </button>
           </div>
         ) : (
           <div className="forecasting-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 12, left: 8, bottom: 2 }}>
+              <LineChart
+                data={chartData}
+                margin={{ top: 10, right: 12, left: 8, bottom: 2 }}
+              >
                 <CartesianGrid stroke="#e7ebf0" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 9, fill: "#8a99af" }} tickLine={false} axisLine={false} minTickGap={24} />
-                <YAxis tick={{ fontSize: 9, fill: "#8a99af" }} tickLine={false} axisLine={false} tickFormatter={(value) => `PHP ${value}`} width={62} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 9, fill: "#8a99af" }}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={24}
+                />
+                <YAxis
+                  tick={{ fontSize: 9, fill: "#8a99af" }}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(value) => `PHP ${value}`}
+                  width={62}
+                />
                 <Tooltip content={<ForecastTooltip />} />
-                {firstForecastLabel && <ReferenceLine x={firstForecastLabel} stroke="#cbd5e1" label={{ value: "Today", position: "top", fill: "#0f766e", fontSize: 9 }} />}
-                <Line type="monotone" dataKey="recorded" name="Recorded" stroke="#2864eb" strokeWidth={2} dot={false} activeDot={{ r: 3 }} connectNulls />
-                <Line type="monotone" dataKey="forecast" name="Forecast" stroke="#0f9691" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 3 }} connectNulls />
+                {firstForecastLabel && (
+                  <ReferenceLine
+                    x={firstForecastLabel}
+                    stroke="#cbd5e1"
+                    label={{
+                      value: "Today",
+                      position: "top",
+                      fill: "#0f766e",
+                      fontSize: 9,
+                    }}
+                  />
+                )}
+                <Line
+                  type="monotone"
+                  dataKey="recorded"
+                  name="Recorded"
+                  stroke="#2864eb"
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{ r: 3 }}
+                  connectNulls
+                />
+                <Line
+                  type="monotone"
+                  dataKey="forecast"
+                  name="Forecast"
+                  stroke="#0f9691"
+                  strokeWidth={2}
+                  strokeDasharray="5 4"
+                  dot={false}
+                  activeDot={{ r: 3 }}
+                  connectNulls
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -187,13 +298,39 @@ export default function Forecasting() {
       </section>
 
       <div className="forecasting-insights">
-        <article><h3>Previous sales</h3><p>{forecastData ? `${money(previousSales)} in the previous ${activeHorizon.days} days.` : "Waiting for sales history."}</p></article>
-        <article><h3>Seasonal trends</h3><p>Weekly seasonality is included in the Darts model.</p></article>
-        <article><h3>Product demand</h3><p>This forecast uses store-wide sales totals, not product-level demand.</p></article>
-        <article><h3>Historical patterns</h3><p>{forecastData?.accuracy_percentage == null ? "Accuracy is unavailable for this history." : `${Number(forecastData.accuracy_percentage).toFixed(1)}% holdout accuracy from the previous 14 days.`}</p></article>
+        <article>
+          <h3>Previous sales</h3>
+          <p>
+            {forecastData
+              ? `${money(previousSales)} in the previous ${activeHorizon.days} days.`
+              : "Waiting for sales history."}
+          </p>
+        </article>
+        <article>
+          <h3>Seasonal trends</h3>
+          <p>Weekly seasonality is included in the Darts model.</p>
+        </article>
+        <article>
+          <h3>Product demand</h3>
+          <p>
+            This forecast uses store-wide sales totals, not product-level
+            demand.
+          </p>
+        </article>
+        <article>
+          <h3>Historical patterns</h3>
+          <p>
+            {forecastData?.accuracy_percentage == null
+              ? "Accuracy is unavailable for this history."
+              : `${Number(forecastData.accuracy_percentage).toFixed(1)}% holdout accuracy from the previous 14 days.`}
+          </p>
+        </article>
       </div>
 
-      <div className="forecasting-horizon-cards" aria-label="Sales forecast by period">
+      <div
+        className="forecasting-horizon-cards"
+        aria-label="Sales forecast by period"
+      >
         {horizons.map((item) => {
           const total = forecastByHorizon(item.days);
           const change = growthByHorizon(item.days);
@@ -206,7 +343,17 @@ export default function Forecasting() {
             >
               <span>{item.label}</span>
               <strong>{forecastData ? money(total) : "—"}</strong>
-              <em className={change == null ? "is-neutral" : change >= 0 ? "is-positive" : "is-negative"}>{percentage(change)}</em>
+              <em
+                className={
+                  change == null
+                    ? "is-neutral"
+                    : change >= 0
+                      ? "is-positive"
+                      : "is-negative"
+                }
+              >
+                {percentage(change)}
+              </em>
             </button>
           );
         })}

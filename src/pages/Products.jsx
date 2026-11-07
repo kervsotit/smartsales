@@ -31,9 +31,15 @@ export default function Products() {
 
       try {
         const firstPage = await getProducts(1, controller.signal);
-        const allProducts = Array.isArray(firstPage.data) ? [...firstPage.data] : [];
+        const allProducts = Array.isArray(firstPage.data)
+          ? [...firstPage.data]
+          : [];
 
-        for (let currentPage = 2; currentPage <= (firstPage.last_page || 1); currentPage += 1) {
+        for (
+          let currentPage = 2;
+          currentPage <= (firstPage.last_page || 1);
+          currentPage += 1
+        ) {
           const result = await getProducts(currentPage, controller.signal);
           if (Array.isArray(result.data)) allProducts.push(...result.data);
         }
@@ -71,7 +77,9 @@ export default function Products() {
   return (
     <div className="product">
       <div className="product_header">
-        <Link className="product-cashier-link" to="/admin/cashier">Open cashier</Link>
+        <Link className="product-cashier-link" to="/admin/cashier">
+          Open cashier
+        </Link>
         <div className="product_header-title">
           <h1>Products</h1>
           <p>Catalog, stock, and year-to-date sales.</p>
@@ -148,9 +156,7 @@ export default function Products() {
                       </p>
                     </td>
 
-                    <td className="number">
-                      {item.units_ytd ?? 0}
-                    </td>
+                    <td className="number">{item.units_ytd ?? 0}</td>
 
                     <td className="number">
                       {formatPrice(item.revenue_ytd ?? 0)}
@@ -162,14 +168,6 @@ export default function Products() {
           </tbody>
         </table>
       </div>
-
     </div>
   );
 }
-
-
-
-
-
-
-
