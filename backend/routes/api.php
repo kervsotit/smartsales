@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ForecastController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SaleController;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/forecast', [
             DashboardController::class,
             'forecast',
+        ]);
+
+        Route::get('/darts-forecast', [
+            ForecastController::class,
+            'show',
         ]);
 
         Route::get('/recent-sales', [

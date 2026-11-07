@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'darts_forecast' => [
+        'url' => env('DARTS_FORECAST_URL', 'http://127.0.0.1:8010'),
+        'key' => env('DARTS_FORECAST_API_KEY'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

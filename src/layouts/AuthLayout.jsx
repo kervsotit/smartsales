@@ -1,5 +1,4 @@
-
-import { Outlet } from 'react-router-dom';
+﻿import { Outlet } from 'react-router-dom';
 import Navigation from '../components/ui/Navigation';
 import './index.css'
 import { useState } from 'react';
@@ -11,6 +10,7 @@ const ROUTES = [
     { name: "Products", route: "/admin/products" },
     { name: "Cashier", route: "/admin/cashier" },
     { name: "Analytics", route: "/admin/analytics" },
+    { name: "Forecasting", route: "/admin/forecasting" },
     { name: "Reports", route: "/admin/reports" },
     { name: "Settings", route: "/admin/settings" },
     { name: "Transaction", route: "/admin/transaction" },
@@ -47,5 +47,3 @@ export default function Authlayout() {
     </section>
   );
 }
-
-
