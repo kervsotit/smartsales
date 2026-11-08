@@ -85,6 +85,10 @@ export default function Dashboard() {
       }
     };
     setErrors({});
+    setLoaded({});
+    setSummary(null);
+    setTrend([]);
+    setProducts([]);
     load("summary", getDashboardSummary(period, controller.signal), setSummary);
     load("trend", getSalesPerformance(period, controller.signal), (data) => {
       const previous = data.previous_period || [];
@@ -168,7 +172,13 @@ export default function Dashboard() {
         {stats.map((stat) => (
           <article className="dashboard-stat" key={stat.label}>
             <h2>{stat.label}</h2>
-            <strong>{loaded.summary ? stat.value : "Loading…"}</strong>
+            <strong>
+              {loaded.summary
+                ? errors.summary
+                  ? "Unavailable"
+                  : stat.value
+                : "Loading…"}
+            </strong>
             <p>
               <span>
                 {stat.label === "Total sales"
