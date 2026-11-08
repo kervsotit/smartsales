@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { createSale, getProducts } from "../services/api.js";
+import Pagination from "../components/ui/Pagination.jsx";
 import "./cashier.css";
 
 const money = (value) =>
@@ -18,6 +19,9 @@ export default function Cashier() {
   const [cart, setCart] = useState([]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [revision, setRevision] = useState(0);
   const [discount, setDiscount] = useState("0");
   const [payment, setPayment] = useState("cash");
   const [received, setReceived] = useState("");
@@ -32,34 +36,31 @@ export default function Cashier() {
     async function load() {
       setLoading(true);
       try {
-        const first = await getProducts(1, controller.signal);
-        let all = first.data || [];
-        for (let page = 2; page <= (first.last_page || 1); page += 1) {
-          const next = await getProducts(page, controller.signal);
-          all = all.concat(next.data || []);
+        const result = await getProducts({
+          page, limit: 10, search: query,
+          category: category === "All" ? "" : category,
+          is_active: 1, include_metrics: 0,
+        }, controller.signal);
+        if (!controller.signal.aborted) {
+          setProducts(result.data);
+          setPagination(result.pagination);
         }
-        if (!controller.signal.aborted)
-          setProducts(all.filter((item) => item.is_active));
       } catch (err) {
-        if (!controller.signal.aborted) setError(err.message);
+        if (!controller.signal.aborted) {
+          setProducts([]);
+          setPagination(null);
+          setError(err.message);
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     }
-    load();
-    return () => controller.abort();
-  }, []);
-
-  const filtered = products.filter((p) => {
-    const matchesQuery = `${p.name} ${p.sku || ""}`
-      .toLowerCase()
-      .includes(query.toLowerCase());
-    return (
-      matchesQuery &&
-      (category === "All" ||
-        p.category?.toLowerCase() === category.toLowerCase())
-    );
-  });
+    const timer = setTimeout(load, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [page, query, category, revision]);
   const subtotal = cart.reduce(
     (sum, row) => sum + Number(row.price) * row.quantity,
     0,
@@ -125,23 +126,13 @@ export default function Cashier() {
         payment_method: payment,
         items: cart.map(({ id, quantity }) => ({ product_id: id, quantity })),
       });
-      setReceipt(sale);
+      setReceipt({ ...sale, created_at: sale.created_at || new Date().toISOString() });
       setNotice(`Sale ${sale.reference} completed.`);
       setCart([]);
       setDiscount("0");
       setReceived("");
-      try {
-        const first = await getProducts(1);
-        let all = first.data || [];
-        for (let page = 2; page <= (first.last_page || 1); page += 1) {
-          all = all.concat((await getProducts(page)).data || []);
-        }
-        setProducts(all.filter((item) => item.is_active));
-      } catch {
-        setNotice(
-          `Sale ${sale.reference} completed. Reload products before starting the next order.`,
-        );
-      }
+      setLoading(true);
+      setRevision((current) => current + 1);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -210,7 +201,12 @@ export default function Cashier() {
           <span className="cashier-search-icon" aria-hidden="true" />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            maxLength={120}
             placeholder="Search products by name or barcode..."
             aria-label="Search products"
           />
@@ -220,7 +216,13 @@ export default function Cashier() {
             <button
               key={item}
               className={category === item ? "selected" : ""}
-              onClick={() => setCategory(item)}
+              onClick={() => {
+                if (category !== item) {
+                  setLoading(true);
+                  setCategory(item);
+                  setPage(1);
+                }
+              }}
             >
               {item}
             </button>
@@ -230,7 +232,7 @@ export default function Cashier() {
           <p>Loading products...</p>
         ) : (
           <div className="cashier-products">
-            {filtered.map((p) => (
+            {products.map((p) => (
               <article className="cashier-product" key={p.id}>
                 <div className="cashier-product-art">
                   {p.sku || p.name.slice(0, 2).toUpperCase()}
@@ -251,11 +253,15 @@ export default function Cashier() {
                 </button>
               </article>
             ))}
-            {!filtered.length && (
+            {!products.length && (
               <p className="cashier-empty">No matching products.</p>
             )}
           </div>
         )}
+        <Pagination pagination={pagination} loading={loading} onPageChange={(nextPage) => {
+          setLoading(true);
+          setPage(nextPage);
+        }} />
       </section>
       <aside className="cashier-order">
         <div className="cashier-order-head">
@@ -382,7 +388,7 @@ export default function Cashier() {
           <div className="cashier-receipt">
             <h3>Receipt {receipt.reference}</h3>
             <p>
-              {new Date(receipt.created_at || Date.now()).toLocaleString(
+              {new Date(receipt.created_at).toLocaleString(
                 "en-PH",
               )}
             </p>

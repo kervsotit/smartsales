@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Pagination;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -122,18 +123,22 @@ class DashboardController extends Controller
         $start = now()->startOfDay()->subDays($days - 1);
         $end = now()->endOfDay();
 
-        $categories = SaleItem::query()
+        $categorySales = SaleItem::query()
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
             ->join('products', 'products.id', '=', 'sale_items.product_id')
             ->where('sales.status', 'completed')
-            ->whereBetween('sales.created_at', [$start, $end])
+            ->whereBetween('sales.created_at', [$start, $end]);
+
+        $totalRevenue = (float) (clone $categorySales)->sum('sale_items.line_total');
+        $categories = $categorySales
             ->selectRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized') as category")
             ->selectRaw('SUM(sale_items.line_total) as revenue')
-            ->groupBy('category')
+            ->groupByRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized')")
             ->orderByDesc('revenue')
+            ->orderBy('category')
+            ->limit(9)
             ->get();
 
-        $totalRevenue = (float) $categories->sum('revenue');
         $result = $categories->map(fn ($category) => [
             'category' => $category->category,
             'revenue' => number_format((float) $category->revenue, 2, '.', ''),
@@ -141,6 +146,15 @@ class DashboardController extends Controller
                 ? round(((float) $category->revenue / $totalRevenue) * 100, 1)
                 : 0,
         ]);
+
+        $otherRevenue = round($totalRevenue - (float) $categories->sum('revenue'), 2);
+        if ($otherRevenue > 0) {
+            $result->push([
+                'category' => 'Other categories (combined)',
+                'revenue' => number_format($otherRevenue, 2, '.', ''),
+                'share' => round($otherRevenue / $totalRevenue * 100, 1),
+            ]);
+        }
 
         return response()->json([
             'data' => [
@@ -270,15 +284,16 @@ class DashboardController extends Controller
     }
 
     // ACTION 5: The newest transactions in the table.
-    public function recentSales(): JsonResponse
+    public function recentSales(Request $request): JsonResponse
     {
+        $parameters = $request->validate(Pagination::rules());
         $sales = Sale::query()
-            ->with('items.product')
+            ->select('id', 'reference', 'created_at', 'total', 'status')
+            ->with(['items:id,sale_id,product_id,quantity', 'items.product:id,name'])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(10)
-            ->get()
-            ->map(fn ($sale) => [
+            ->paginate((int) ($parameters['limit'] ?? 10), ['*'], 'page', (int) ($parameters['page'] ?? 1))
+            ->through(fn ($sale) => [
                 'id' => $sale->id,
                 'reference' => $sale->reference,
                 'date' => $sale->created_at?->toDateString(),
@@ -291,8 +306,6 @@ class DashboardController extends Controller
                 'status' => $sale->status,
             ]);
 
-        return response()->json([
-            'data' => $sales,
-        ]);
+        return Pagination::response($sales);
     }
 }
