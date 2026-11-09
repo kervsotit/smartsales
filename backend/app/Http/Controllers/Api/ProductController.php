@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\DashboardCache;
 use App\Http\Pagination;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
@@ -82,6 +84,8 @@ class ProductController extends Controller
     {
         $product = Product::create($request->validate($this->rules()));
 
+        DB::afterCommit(fn () => DashboardCache::invalidate());
+
         return response()->json([
             'data' => $product->refresh(),
         ], 201);
@@ -102,6 +106,8 @@ class ProductController extends Controller
     {
         $product->update($request->validate($this->rules($product)));
 
+        DB::afterCommit(fn () => DashboardCache::invalidate());
+
         return response()->json(['data' => $product]);
     }
 
@@ -111,6 +117,8 @@ class ProductController extends Controller
     public function destroy(Product $product): JsonResponse
     {
         $product->update(['is_active' => false]);
+
+        DB::afterCommit(fn () => DashboardCache::invalidate());
 
         return response()->json(['data' => $product]);
     }

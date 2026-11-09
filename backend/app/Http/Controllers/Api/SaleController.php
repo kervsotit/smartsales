@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\DashboardCache;
 use App\Http\Pagination;
 use App\Models\Product;
 use App\Models\Sale;
@@ -133,6 +134,8 @@ class SaleController extends Controller
                 'total' => $this->money($totalCents),
             ]);
 
+            DB::afterCommit(fn () => DashboardCache::invalidate());
+
             return $sale;
         });
 
@@ -176,6 +179,8 @@ class SaleController extends Controller
                 'voided_at' => now(),
                 'void_reason' => $validated['reason'] ?? null,
             ]);
+
+            DB::afterCommit(fn () => DashboardCache::invalidate());
         });
 
         return response()->json([
