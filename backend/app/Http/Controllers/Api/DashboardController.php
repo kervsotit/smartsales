@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\DashboardCache;
 use App\Http\Pagination;
 use App\Models\Product;
 use App\Models\Sale;
@@ -10,6 +11,7 @@ use App\Models\SaleItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -31,17 +33,19 @@ class DashboardController extends Controller
     public function summary(Request $request): JsonResponse
     {
         $days = $this->periodDays($request);
-        $start = now()->startOfDay()->subDays($days - 1);
-        $end = now()->endOfDay();
+        $today = now()->startOfDay();
 
-        $sales = Sale::completed()
-            ->whereBetween('created_at', [$start, $end]);
+        $data = Cache::remember(DashboardCache::key('summary', $days, $today->toDateString()), 60, function () use ($days, $today): array {
+            $start = $today->copy()->subDays($days - 1);
+            $end = $today->copy()->endOfDay();
 
-        $revenue = (clone $sales)->sum('total');
-        $orders = (clone $sales)->count();
+            $sales = Sale::completed()
+                ->whereBetween('created_at', [$start, $end]);
 
-        return response()->json([
-            'data' => [
+            $revenue = (clone $sales)->sum('total');
+            $orders = (clone $sales)->count();
+
+            return [
                 'period' => "{$days}d",
                 'total_sales' => number_format(
                     (float) $revenue, 2, '.', ''
@@ -54,35 +58,41 @@ class DashboardController extends Controller
                     $orders > 0 ? $revenue / $orders : 0,
                     2, '.', ''
                 ),
-            ],
-        ]);
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 
     // ACTION 2: Daily revenue for the chart.
     public function salesPerformance(Request $request): JsonResponse
     {
         $days = $this->periodDays($request);
-        $currentStart = now()->startOfDay()->subDays($days - 1);
-        $currentEnd = now()->endOfDay();
+        $today = now()->startOfDay();
 
-        $previousStart = $currentStart->copy()->subDays($days);
-        $previousEnd = $currentStart->copy()->subSecond();
+        $data = Cache::remember(DashboardCache::key('sales-performance', $days, $today->toDateString()), 60, function () use ($days, $today): array {
+            $currentStart = $today->copy()->subDays($days - 1);
+            $currentEnd = $today->copy()->endOfDay();
 
-        $current = $this->dailyRevenue(
-            $currentStart, $currentEnd, $days
-        );
+            $previousStart = $currentStart->copy()->subDays($days);
+            $previousEnd = $currentStart->copy()->subSecond();
 
-        $previous = $this->dailyRevenue(
-            $previousStart, $previousEnd, $days
-        );
+            $current = $this->dailyRevenue(
+                $currentStart, $currentEnd, $days
+            );
 
-        return response()->json([
-            'data' => [
+            $previous = $this->dailyRevenue(
+                $previousStart, $previousEnd, $days
+            );
+
+            return [
                 'period' => "{$days}d",
                 'current_period' => $current,
                 'previous_period' => $previous,
-            ],
-        ]);
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 
     // Helper: make sure every day appears, even with zero sales.
@@ -120,128 +130,140 @@ class DashboardController extends Controller
     public function salesByCategory(Request $request): JsonResponse
     {
         $days = $this->periodDays($request);
-        $start = now()->startOfDay()->subDays($days - 1);
-        $end = now()->endOfDay();
+        $today = now()->startOfDay();
 
-        $categorySales = SaleItem::query()
-            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
-            ->join('products', 'products.id', '=', 'sale_items.product_id')
-            ->where('sales.status', 'completed')
-            ->whereBetween('sales.created_at', [$start, $end]);
+        $data = Cache::remember(DashboardCache::key('sales-by-category', $days, $today->toDateString()), 60, function () use ($days, $today): array {
+            $start = $today->copy()->subDays($days - 1);
+            $end = $today->copy()->endOfDay();
 
-        $totalRevenue = (float) (clone $categorySales)->sum('sale_items.line_total');
-        $categories = $categorySales
-            ->selectRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized') as category")
-            ->selectRaw('SUM(sale_items.line_total) as revenue')
-            ->groupByRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized')")
-            ->orderByDesc('revenue')
-            ->orderBy('category')
-            ->limit(9)
-            ->get();
+            $categorySales = SaleItem::query()
+                ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                ->join('products', 'products.id', '=', 'sale_items.product_id')
+                ->where('sales.status', 'completed')
+                ->whereBetween('sales.created_at', [$start, $end]);
 
-        $result = $categories->map(fn ($category) => [
-            'category' => $category->category,
-            'revenue' => number_format((float) $category->revenue, 2, '.', ''),
-            'share' => $totalRevenue > 0
-                ? round(((float) $category->revenue / $totalRevenue) * 100, 1)
-                : 0,
-        ]);
+            $totalRevenue = (float) (clone $categorySales)->sum('sale_items.line_total');
+            $categories = $categorySales
+                ->selectRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized') as category")
+                ->selectRaw('SUM(sale_items.line_total) as revenue')
+                ->groupByRaw("COALESCE(NULLIF(products.category, ''), 'Uncategorized')")
+                ->orderByDesc('revenue')
+                ->orderBy('category')
+                ->limit(9)
+                ->get();
 
-        $otherRevenue = round($totalRevenue - (float) $categories->sum('revenue'), 2);
-        if ($otherRevenue > 0) {
-            $result->push([
-                'category' => 'Other categories (combined)',
-                'revenue' => number_format($otherRevenue, 2, '.', ''),
-                'share' => round($otherRevenue / $totalRevenue * 100, 1),
+            $result = $categories->map(fn ($category) => [
+                'category' => $category->category,
+                'revenue' => number_format((float) $category->revenue, 2, '.', ''),
+                'share' => $totalRevenue > 0
+                    ? round(((float) $category->revenue / $totalRevenue) * 100, 1)
+                    : 0,
             ]);
-        }
 
-        return response()->json([
-            'data' => [
+            $otherRevenue = round($totalRevenue - (float) $categories->sum('revenue'), 2);
+            if ($otherRevenue > 0) {
+                $result->push([
+                    'category' => 'Other categories (combined)',
+                    'revenue' => number_format($otherRevenue, 2, '.', ''),
+                    'share' => round($otherRevenue / $totalRevenue * 100, 1),
+                ]);
+            }
+
+            return [
                 'period' => "{$days}d",
-                'categories' => $result,
-            ],
-        ]);
+                'categories' => $result->all(),
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 
     // ACTION 3: Products ranked by units sold and revenue.
     public function topProducts(Request $request): JsonResponse
     {
         $days = $this->periodDays($request);
-        $start = now()->startOfDay()->subDays($days - 1);
-        $end = now()->endOfDay();
+        $today = now()->startOfDay();
 
-        $products = SaleItem::query()
-            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
-            ->join('products', 'products.id', '=', 'sale_items.product_id')
-            ->where('sales.status', 'completed')
-            ->whereBetween('sales.created_at', [$start, $end])
-            ->select(
-                'products.id',
-                'products.name'
-            )
-            ->selectRaw('SUM(sale_items.quantity) as units_sold')
-            ->selectRaw('SUM(sale_items.line_total) as revenue')
-            ->groupBy('products.id', 'products.name')
-            ->orderByDesc('units_sold')
-            ->orderByDesc('revenue')
-            ->limit(5)
-            ->get()
-            ->values()
-            ->map(fn ($product, $index) => [
-                'rank' => $index + 1,
-                'product_id' => $product->id,
-                'product' => $product->name,
-                'units_sold' => (int) $product->units_sold,
-                'revenue' => number_format(
-                    (float) $product->revenue, 2, '.', ''
-                ),
-            ]);
+        $data = Cache::remember(DashboardCache::key('top-products', $days, $today->toDateString()), 60, function () use ($days, $today): array {
+            $start = $today->copy()->subDays($days - 1);
+            $end = $today->copy()->endOfDay();
 
-        return response()->json([
-            'data' => [
+            $products = SaleItem::query()
+                ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                ->join('products', 'products.id', '=', 'sale_items.product_id')
+                ->where('sales.status', 'completed')
+                ->whereBetween('sales.created_at', [$start, $end])
+                ->select(
+                    'products.id',
+                    'products.name'
+                )
+                ->selectRaw('SUM(sale_items.quantity) as units_sold')
+                ->selectRaw('SUM(sale_items.line_total) as revenue')
+                ->groupBy('products.id', 'products.name')
+                ->orderByDesc('units_sold')
+                ->orderByDesc('revenue')
+                ->limit(5)
+                ->get()
+                ->values()
+                ->map(fn ($product, $index) => [
+                    'rank' => $index + 1,
+                    'product_id' => $product->id,
+                    'product' => $product->name,
+                    'units_sold' => (int) $product->units_sold,
+                    'revenue' => number_format(
+                        (float) $product->revenue, 2, '.', ''
+                    ),
+                ]);
+
+            return [
                 'period' => "{$days}d",
-                'products' => $products,
-            ],
-        ]);
+                'products' => $products->all(),
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 
     // Products ranked by revenue for the selected period.
     public function productPerformance(Request $request): JsonResponse
     {
         $days = $this->periodDays($request);
-        $start = now()->startOfDay()->subDays($days - 1);
-        $end = now()->endOfDay();
+        $today = now()->startOfDay();
 
-        $products = SaleItem::query()
-            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
-            ->join('products', 'products.id', '=', 'sale_items.product_id')
-            ->where('sales.status', 'completed')
-            ->whereBetween('sales.created_at', [$start, $end])
-            ->select('products.id', 'products.name', 'products.category')
-            ->selectRaw('SUM(sale_items.quantity) as units_sold')
-            ->selectRaw('SUM(sale_items.line_total) as revenue')
-            ->groupBy('products.id', 'products.name', 'products.category')
-            ->orderByDesc('revenue')
-            ->orderByDesc('units_sold')
-            ->limit(5)
-            ->get()
-            ->values()
-            ->map(fn ($product, $index) => [
-                'rank' => $index + 1,
-                'product_id' => $product->id,
-                'product' => $product->name,
-                'category' => $product->category ?: 'Uncategorized',
-                'units_sold' => (int) $product->units_sold,
-                'revenue' => number_format((float) $product->revenue, 2, '.', ''),
-            ]);
+        $data = Cache::remember(DashboardCache::key('product-performance', $days, $today->toDateString()), 60, function () use ($days, $today): array {
+            $start = $today->copy()->subDays($days - 1);
+            $end = $today->copy()->endOfDay();
 
-        return response()->json([
-            'data' => [
+            $products = SaleItem::query()
+                ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                ->join('products', 'products.id', '=', 'sale_items.product_id')
+                ->where('sales.status', 'completed')
+                ->whereBetween('sales.created_at', [$start, $end])
+                ->select('products.id', 'products.name', 'products.category')
+                ->selectRaw('SUM(sale_items.quantity) as units_sold')
+                ->selectRaw('SUM(sale_items.line_total) as revenue')
+                ->groupBy('products.id', 'products.name', 'products.category')
+                ->orderByDesc('revenue')
+                ->orderByDesc('units_sold')
+                ->limit(5)
+                ->get()
+                ->values()
+                ->map(fn ($product, $index) => [
+                    'rank' => $index + 1,
+                    'product_id' => $product->id,
+                    'product' => $product->name,
+                    'category' => $product->category ?: 'Uncategorized',
+                    'units_sold' => (int) $product->units_sold,
+                    'revenue' => number_format((float) $product->revenue, 2, '.', ''),
+                ]);
+
+            return [
                 'period' => "{$days}d",
-                'products' => $products,
-            ],
-        ]);
+                'products' => $products->all(),
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 
     // ACTION 4: A simple baseline sales forecast.
@@ -249,28 +271,28 @@ class DashboardController extends Controller
     {
         $today = now()->startOfDay();
 
-        $last30 = (float) Sale::completed()
-            ->whereBetween('created_at', [
-                $today->copy()->subDays(30),
-                $today->copy()->subSecond(),
-            ])
-            ->sum('total');
+        $data = Cache::remember(DashboardCache::key('forecast', 30, $today->toDateString()), 60, function () use ($today): array {
+            $last30 = (float) Sale::completed()
+                ->whereBetween('created_at', [
+                    $today->copy()->subDays(30),
+                    $today->copy()->subSecond(),
+                ])
+                ->sum('total');
 
-        $previous30 = (float) Sale::completed()
-            ->whereBetween('created_at', [
-                $today->copy()->subDays(60),
-                $today->copy()->subDays(30)->subSecond(),
-            ])
-            ->sum('total');
+            $previous30 = (float) Sale::completed()
+                ->whereBetween('created_at', [
+                    $today->copy()->subDays(60),
+                    $today->copy()->subDays(30)->subSecond(),
+                ])
+                ->sum('total');
 
-        $forecast = $last30;
+            $forecast = $last30;
 
-        $growth = $previous30 > 0
-            ? (($last30 - $previous30) / $previous30) * 100
-            : null;
+            $growth = $previous30 > 0
+                ? (($last30 - $previous30) / $previous30) * 100
+                : null;
 
-        return response()->json([
-            'data' => [
+            return [
                 'forecast_period' => 'next_30_days',
                 'forecasted_sales' => number_format(
                     $forecast, 2, '.', ''
@@ -279,8 +301,10 @@ class DashboardController extends Controller
                     ? null : round($growth, 2),
                 'method' => 'last_30_days_revenue_baseline',
                 'accuracy_percentage' => null,
-            ],
-        ]);
+            ];
+        });
+
+        return response()->json(['data' => $data]);
     }
 
     // ACTION 5: The newest transactions in the table.
