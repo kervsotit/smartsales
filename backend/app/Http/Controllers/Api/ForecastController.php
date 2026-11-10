@@ -46,6 +46,16 @@ class ForecastController extends Controller
             ];
         }
 
+        // Days before the first recorded sale are not evidence of zero demand.
+        // They commonly mean the store only started using the system recently.
+        $firstSale = collect($history)->first(fn (array $point): bool => $point['sales'] > 0);
+        if ($firstSale !== null) {
+            $history = array_values(array_filter(
+                $history,
+                fn (array $point): bool => $point['date'] >= $firstSale['date']
+            ));
+        }
+
         try {
             $response = Http::acceptJson()
                 ->connectTimeout(3)

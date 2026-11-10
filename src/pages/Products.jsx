@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { createProduct, getProducts } from "../services/api";
 import Pagination from "../components/ui/Pagination.jsx";
 import "./design.css";
+import "./Products.css";
 
 function getStatus(item) {
   if (!item.is_active) return "Inactive";

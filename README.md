@@ -32,6 +32,21 @@ for response formats and safe local account creation.
    the setting. Never put passwords or tokens in `VITE_*` variables; these
    values are public frontend configuration.
 
+4. In another terminal, start the Darts forecast service from the repository
+   root. The first two commands install its Python dependencies into an isolated
+   environment; the last command starts the service on `127.0.0.1:8010`:
+
+   ```powershell
+   python -m venv forecast_service/.venv
+   forecast_service/.venv/Scripts/python.exe -m pip install -r forecast_service/requirements.txt
+   powershell -ExecutionPolicy Bypass -File .\forecast_service\start.ps1
+   ```
+
+   The launcher reads `DARTS_FORECAST_API_KEY` from `backend/.env` and passes it
+   to the Python service as `FORECAST_API_KEY`, so both sides use the same key.
+   Set that key in `backend/.env` and restart the service if you change it. Keep
+   this service terminal running while using Forecasting.
+
 On Windows PowerShell, if execution policy blocks `npm.ps1`, use `npm.cmd`
 with the same arguments. For a separately hosted production API, set
 `VITE_API_BASE_URL` to its HTTPS URL ending in `/api`, allow the frontend origin

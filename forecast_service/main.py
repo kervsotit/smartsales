@@ -21,7 +21,7 @@ class DailySales(BaseModel):
 
 
 class ForecastRequest(BaseModel):
-    history: list[DailySales] = Field(min_length=42, max_length=730)
+    history: list[DailySales] = Field(min_length=1, max_length=730)
     horizon: Literal[7, 30, 90] = 30
 
 
@@ -64,6 +64,30 @@ def accuracy_from_holdout(series: TimeSeries) -> float | None:
     return round(max(0.0, min(100.0, (1 - weighted_absolute_percentage_error) * 100)), 1)
 
 
+def weekly_baseline(values: list[float], horizon: int) -> list[float]:
+    """Repeat the latest observed week when there is too little data to fit a model."""
+    if len(values) >= 7:
+        pattern = values[-7:]
+    else:
+        average = sum(values) / len(values) if values else 0.0
+        pattern = [average] * 7
+    return [max(0.0, float(pattern[index % 7])) for index in range(horizon)]
+
+
+def weekly_baseline_accuracy(series: TimeSeries) -> float | None:
+    values = [float(value) for value in series.values(copy=False).reshape(-1)]
+    if len(values) < 21:
+        return None
+    train = values[:-14]
+    actual = values[-14:]
+    predicted = weekly_baseline(train, 14)
+    denominator = sum(abs(value) for value in actual)
+    if denominator == 0:
+        return None
+    error = sum(abs(expected - observed) for expected, observed in zip(actual, predicted)) / denominator
+    return round(max(0.0, min(100.0, (1 - error) * 100)), 1)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -80,20 +104,36 @@ def forecast(
 
     ordered_history = sorted(request.history, key=lambda item: item.date)
     series = to_series(ordered_history)
-    accuracy = accuracy_from_holdout(series)
-    model = build_model()
-    model.fit(series)
-    prediction = model.predict(request.horizon)
+    values = [float(value) for value in series.values(copy=False).reshape(-1)]
+    active_days = sum(value > 0 for value in values)
+    limited_history = len(series) < 42 or active_days < 14
+
+    if limited_history:
+        forecast_values = weekly_baseline(values, request.horizon)
+        accuracy = weekly_baseline_accuracy(series)
+        model_name = "Weekly baseline (limited sales history)"
+        accuracy_method = "14-day weekly baseline holdout" if accuracy is not None else "Not enough history to measure accuracy"
+    else:
+        accuracy = accuracy_from_holdout(series)
+        model = build_model()
+        model.fit(series)
+        forecast_values = [float(value) for value in model.predict(request.horizon).values(copy=False).reshape(-1)]
+        model_name = "Darts ExponentialSmoothing (additive trend, damped, weekly seasonality)"
+        accuracy_method = "14-day historical holdout weighted absolute percentage accuracy"
 
     last_date = ordered_history[-1].date
     forecast_points = [
-        {"date": (last_date + timedelta(days=index + 1)).isoformat(), "sales": round(max(0.0, float(value)), 2)}
-        for index, value in enumerate(prediction.values(copy=False).reshape(-1))
+        {"date": (last_date + timedelta(days=index + 1)).isoformat(), "sales": round(max(0.0, value), 2)}
+        for index, value in enumerate(forecast_values)
     ]
     forecast_total = sum(point["sales"] for point in forecast_points)
     comparison_size = min(request.horizon, len(ordered_history))
     comparison_total = sum(item.sales for item in ordered_history[-comparison_size:])
-    growth = ((forecast_total - comparison_total) / comparison_total * 100) if comparison_total else None
+    growth = (
+        (forecast_total - comparison_total) / comparison_total * 100
+        if comparison_total and len(ordered_history) >= request.horizon
+        else None
+    )
 
     return {
         "data": {
@@ -102,8 +142,11 @@ def forecast(
             "forecasted_sales": round(forecast_total, 2),
             "growth_percentage": round(growth, 1) if growth is not None else None,
             "accuracy_percentage": accuracy,
-            "accuracy_method": "14-day holdout weighted absolute percentage accuracy",
-            "model": "Darts ExponentialSmoothing (additive trend, damped, weekly seasonality)",
+            "accuracy_method": accuracy_method,
+            "model": model_name,
+            "history_status": "limited" if limited_history else "sufficient",
+            "history_days": len(series),
+            "active_days": active_days,
         }
     }
 

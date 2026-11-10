@@ -93,10 +93,25 @@ export default function Forecasting() {
   const previousSales = historyPoints
     .slice(-selectedHorizon)
     .reduce((sum, point) => sum + Number(point.sales || 0), 0);
-  const growth =
-    previousSales > 0
-      ? ((projectedSales - previousSales) / previousSales) * 100
-      : null;
+  const growth = growthRate(selectedHorizon, projectedSales);
+  const comparisonDays = Math.min(selectedHorizon, historyPoints.length);
+
+  function growthRate(days, forecastTotal) {
+    const comparison = historyPoints.slice(-days);
+    const comparisonTotal = comparison.reduce(
+      (sum, point) => sum + Number(point.sales || 0),
+      0,
+    );
+    if (comparisonTotal <= 0 || comparison.length === 0) return null;
+
+    if (comparison.length >= days) {
+      return ((forecastTotal - comparisonTotal) / comparisonTotal) * 100;
+    }
+
+    const previousDailyAverage = comparisonTotal / comparison.length;
+    const forecastDailyAverage = forecastTotal / days;
+    return ((forecastDailyAverage - previousDailyAverage) / previousDailyAverage) * 100;
+  }
 
   const chartData = useMemo(() => {
     const history = selectedHistory.map((point) => ({
@@ -127,13 +142,8 @@ export default function Forecasting() {
     forecastPoints
       .slice(0, days)
       .reduce((sum, point) => sum + Number(point.sales || 0), 0);
-  const growthByHorizon = (days) => {
-    const prior = historyPoints
-      .slice(-days)
-      .reduce((sum, point) => sum + Number(point.sales || 0), 0);
-    if (!prior) return null;
-    return ((forecastByHorizon(days) - prior) / prior) * 100;
-  };
+  const growthByHorizon = (days) =>
+    growthRate(days, forecastByHorizon(days));
 
   return (
     <section className="forecasting-page">
@@ -184,16 +194,24 @@ export default function Forecasting() {
         <article className="forecast-metric">
           <span>Expected growth</span>
           <strong>{percentage(growth)}</strong>
-          <small>{`Vs the previous ${activeHorizon.days} days`}</small>
+          <small>
+            {historyPoints.length >= selectedHorizon
+              ? `Vs the previous ${activeHorizon.days} days`
+              : historyPoints.length > 0 && previousSales > 0
+                ? `Vs average daily sales over ${historyPoints.length} available days`
+                : "Not enough recorded sales to estimate growth"}
+          </small>
         </article>
         <article className="forecast-metric">
           <span>Forecast accuracy</span>
           <strong>
             {forecastData?.accuracy_percentage == null
-              ? "—"
+              ? "N/A"
               : `${Number(forecastData.accuracy_percentage).toFixed(1)}%`}
           </strong>
-          <small>14-day historical holdout</small>
+          <small>
+            {forecastData?.accuracy_method || "14-day historical holdout"}
+          </small>
         </article>
       </div>
 
@@ -204,8 +222,9 @@ export default function Forecasting() {
         <div className="forecasting-chart-heading">
           <h2>{`Recorded sales and the next ${activeHorizon.days} days`}</h2>
           <p>
-            Forecast is calculated from 90 days of recorded sales and repeated
-            weekly patterns.
+            {forecastData?.history_status === "limited"
+              ? "Limited history: the latest week is used as a temporary baseline."
+              : `Forecast uses ${forecastData?.history_days || 90} days of recorded sales and weekly seasonality.`}
           </p>
           <div className="forecasting-legend">
             <span>
@@ -302,13 +321,17 @@ export default function Forecasting() {
           <h3>Previous sales</h3>
           <p>
             {forecastData
-              ? `${money(previousSales)} in the previous ${activeHorizon.days} days.`
+              ? `${money(previousSales)} in the previous ${comparisonDays} days of recorded history.`
               : "Waiting for sales history."}
           </p>
         </article>
         <article>
           <h3>Seasonal trends</h3>
-          <p>Weekly seasonality is included in the Darts model.</p>
+          <p>
+            {forecastData?.history_status === "limited"
+              ? "Weekly baseline is used until there is enough history to fit the Darts model."
+              : "Weekly seasonality is included in the Darts model."}
+          </p>
         </article>
         <article>
           <h3>Product demand</h3>
@@ -321,8 +344,8 @@ export default function Forecasting() {
           <h3>Historical patterns</h3>
           <p>
             {forecastData?.accuracy_percentage == null
-              ? "Accuracy is unavailable for this history."
-              : `${Number(forecastData.accuracy_percentage).toFixed(1)}% holdout accuracy from the previous 14 days.`}
+              ? "More sales history is needed to measure forecast accuracy."
+              : `${Number(forecastData.accuracy_percentage).toFixed(1)}% ${forecastData.accuracy_method}.`}
           </p>
         </article>
       </div>
