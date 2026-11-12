@@ -194,8 +194,8 @@ export function getDartsForecast(horizon = 90, signal) {
 export async function getForecast() {
   return apiRequest("dashboard/forecast");
 }
-export async function getRecentSales() {
-  return apiRequest("dashboard/recent-sales");
+export async function getRecentSales(signal) {
+  return apiRequest("dashboard/recent-sales", { signal });
 }
 export function getProducts(filters = 1, signal) {
   const params = new URLSearchParams();

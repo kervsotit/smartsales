@@ -1,15 +1,5 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { useAuth } from "../hooks/useAuth.js";
 import {
   getDashboardSummary,
@@ -19,6 +9,8 @@ import {
   getSalesPerformance,
 } from "../services/api.js";
 import "./dashboard.css";
+
+const DashboardChart = lazy(() => import("./DashboardChart.jsx"));
 
 const periods = [
   { label: "Last 7 days", value: "7d" },
@@ -42,20 +34,6 @@ const fullDate = (value) =>
         year: "numeric",
       })
     : "—";
-
-function SalesTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="dashboard-tooltip">
-      <strong>{label}</strong>
-      {payload.map((entry) => (
-        <span key={entry.dataKey}>
-          {entry.name}: {money(entry.value)}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -90,23 +68,29 @@ export default function Dashboard() {
     setSummary(null);
     setTrend([]);
     setProducts([]);
-    load("summary", getDashboardSummary(period, controller.signal), setSummary);
-    load("trend", getSalesPerformance(period, controller.signal), (data) => {
-      const previous = data.previous_period || [];
-      setTrend(
-        (data.current_period || []).map((point, index) => ({
-          date: point.date,
-          label: shortDate(point.date),
-          current: Number(point.revenue || 0),
-          previous: Number(previous[index]?.revenue || 0),
-        })),
-      );
+    const primaryData = [
+      load("summary", getDashboardSummary(period, controller.signal), setSummary),
+      load("trend", getSalesPerformance(period, controller.signal), (data) => {
+        const previous = data.previous_period || [];
+        setTrend(
+          (data.current_period || []).map((point, index) => ({
+            date: point.date,
+            label: shortDate(point.date),
+            current: Number(point.revenue || 0),
+            previous: Number(previous[index]?.revenue || 0),
+          })),
+        );
+      }),
+      load("products", getProductPerformance(period, controller.signal), (data) =>
+        setProducts(data.products || []),
+      ),
+      load("recent", getRecentSales(controller.signal), (data) => setRecent(data || [])),
+    ];
+    void Promise.all(primaryData).then(() => {
+      if (!controller.signal.aborted) {
+        load("forecast", getDartsForecast(30, controller.signal), setForecast);
+      }
     });
-    load("products", getProductPerformance(period, controller.signal), (data) =>
-      setProducts(data.products || []),
-    );
-    load("recent", getRecentSales(), (data) => setRecent(data || []));
-    load("forecast", getDartsForecast(30, controller.signal), setForecast);
     return () => controller.abort();
   }, [period]);
 
@@ -230,63 +214,9 @@ export default function Dashboard() {
         {errors.trend ? (
           <p className="dashboard-empty">{errors.trend}</p>
         ) : loaded.trend ? (
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart
-              data={trend}
-              margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
-            >
-              <defs>
-                <linearGradient id="dashboard-sales-fade" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity={0.24} />
-                  <stop offset="100%" stopColor="#2563eb" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="#edf0f4" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 9, fill: "#8a98ad" }}
-                axisLine={false}
-                tickLine={false}
-                interval="preserveStartEnd"
-              />
-              <YAxis
-                tickFormatter={(value) =>
-                  `₱${Number(value).toLocaleString("en-PH", { notation: "compact", maximumFractionDigits: 1 })}`
-                }
-                tick={{ fontSize: 9, fill: "#8a98ad" }}
-                axisLine={false}
-                tickLine={false}
-                width={42}
-              />
-              <Tooltip content={<SalesTooltip />} />
-              <Area
-                type="monotone"
-                dataKey="current"
-                fill="url(#dashboard-sales-fade)"
-                stroke="none"
-                tooltipType="none"
-                legendType="none"
-                activeDot={false}
-              />
-              <Line
-                name="This period"
-                type="monotone"
-                dataKey="current"
-                stroke="#2563eb"
-                strokeWidth={2}
-                dot={false}
-              />
-              <Line
-                name="Previous period"
-                type="monotone"
-                dataKey="previous"
-                stroke="#9aa9be"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-              />
-            </ComposedChart>
-          </ResponsiveContainer>
+          <Suspense fallback={<p className="dashboard-empty">Loading chart...</p>}>
+            <DashboardChart data={trend} />
+          </Suspense>
         ) : (
           <p className="dashboard-empty">Loading sales performance…</p>
         )}

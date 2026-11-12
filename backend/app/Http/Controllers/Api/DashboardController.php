@@ -41,10 +41,12 @@ class DashboardController extends Controller
             $end = $today->copy()->endOfDay();
 
             $sales = Sale::completed()
-                ->whereBetween('created_at', [$start, $end]);
+                ->whereBetween('created_at', [$start, $end])
+                ->selectRaw('COALESCE(SUM(total), 0) as revenue, COUNT(*) as orders')
+                ->first();
 
-            $revenue = (clone $sales)->sum('total');
-            $orders = (clone $sales)->count();
+            $revenue = (float) $sales->revenue;
+            $orders = (int) $sales->orders;
 
             return [
                 'period' => "{$days}d",
