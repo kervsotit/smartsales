@@ -131,7 +131,8 @@
 }
 .reports-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 10px;
 }
 .reports-table th,
@@ -143,6 +144,7 @@
 .reports-table th {
   position: sticky;
   top: 0;
+  z-index: 1;
   background: #f8fafc;
   color: #71819a;
   font-size: 9px;

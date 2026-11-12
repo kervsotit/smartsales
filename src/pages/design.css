@@ -66,6 +66,39 @@ body {
   font-size: 14px;
 }
 
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.right-container .password-input-wrap input {
+  padding-right: 4.5rem;
+}
+
+.password-visibility-toggle {
+  position: absolute;
+  top: 0;
+  right: 0.75rem;
+  height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-visibility-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.password-visibility-toggle:disabled {
+  cursor: wait;
+}
+
 .login-header {
   width: 100%;
   max-width: 380px;

@@ -12,7 +12,7 @@ import {
 import { useAuth } from "../hooks/useAuth.js";
 import {
   getDashboardSummary,
-  getForecast,
+  getDartsForecast,
   getProductPerformance,
   getRecentSales,
   getSalesPerformance,
@@ -105,7 +105,7 @@ export default function Dashboard() {
       setProducts(data.products || []),
     );
     load("recent", getRecentSales(), (data) => setRecent(data || []));
-    load("forecast", getForecast(), setForecast);
+    load("forecast", getDartsForecast(30, controller.signal), setForecast);
     return () => controller.abort();
   }, [period]);
 

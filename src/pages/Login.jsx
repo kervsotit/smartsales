@@ -24,6 +24,7 @@ function Rightlog() {
   const { login, message } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -127,24 +128,36 @@ function Rightlog() {
           </p>
         )}
         <label htmlFor="password">Password</label>
-        <input
-          ref={passwordInput}
-          type="password"
-          id="password"
-          name="password"
-          placeholder="Password"
-          autoComplete="current-password"
-          required
-          value={password}
-          disabled={loading}
-          aria-invalid={Boolean(errors.password)}
-          aria-describedby={errors.password ? "password-error" : undefined}
-          onChange={(event) => {
-            setPassword(event.target.value);
-            setErrors((previous) => ({ ...previous, password: "" }));
-            setError("");
-          }}
-        />
+        <div className="password-input-wrap">
+          <input
+            ref={passwordInput}
+            type={showPassword ? "text" : "password"}
+            id="password"
+            name="password"
+            placeholder="Password"
+            autoComplete="current-password"
+            required
+            value={password}
+            disabled={loading}
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "password-error" : undefined}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setErrors((previous) => ({ ...previous, password: "" }));
+              setError("");
+            }}
+          />
+          <button
+            className="password-visibility-toggle"
+            type="button"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            disabled={loading}
+            onClick={() => setShowPassword((visible) => !visible)}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
         {errors.password && (
           <p id="password-error" className="field-error">
             {errors.password}
