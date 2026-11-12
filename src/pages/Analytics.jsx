@@ -298,7 +298,9 @@ export default function Analytics() {
           {metrics.map((metric) => (
             <article className="analytics-metric" key={metric.label}>
               <h2>{metric.label}</h2>
-              <p aria-live="polite">{loading ? "Loading..." : metric.value}</p>
+              <p key={loading ? "loading" : metric.value} aria-live="polite">
+                {loading ? "Loading..." : metric.value}
+              </p>
               <span>
                 {
                   periods.find((period) => period.value === selectedPeriod)

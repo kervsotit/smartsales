@@ -13,6 +13,7 @@ class DashboardCache
 
     public static function invalidate(): void
     {
+        ReadCache::invalidate();
         $date = now()->toDateString();
 
         foreach (['summary', 'sales-performance', 'sales-by-category', 'top-products', 'product-performance'] as $endpoint) {

@@ -18,6 +18,7 @@ export default function Cashier() {
   const [products, setProducts] = useState([]);
   const [cart, setCart] = useState([]);
   const [query, setQuery] = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [category, setCategory] = useState("All");
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -30,6 +31,14 @@ export default function Cashier() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [receipt, setReceipt] = useState(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(searchInput);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,9 +64,8 @@ export default function Cashier() {
         if (!controller.signal.aborted) setLoading(false);
       }
     }
-    const timer = setTimeout(load, 250);
+    load();
     return () => {
-      clearTimeout(timer);
       controller.abort();
     };
   }, [page, query, category, revision]);
@@ -200,11 +208,9 @@ export default function Cashier() {
         <label className="cashier-search">
           <span className="cashier-search-icon" aria-hidden="true" />
           <input
-            value={query}
+            value={searchInput}
             onChange={(e) => {
-              setLoading(true);
-              setQuery(e.target.value);
-              setPage(1);
+              setSearchInput(e.target.value);
             }}
             maxLength={120}
             placeholder="Search products by name or barcode..."

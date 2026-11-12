@@ -172,7 +172,7 @@ export default function Dashboard() {
         {stats.map((stat) => (
           <article className="dashboard-stat" key={stat.label}>
             <h2>{stat.label}</h2>
-            <strong>
+            <strong key={loaded.summary ? stat.value : "loading"}>
               {loaded.summary
                 ? errors.summary
                   ? "Unavailable"

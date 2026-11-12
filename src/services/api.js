@@ -5,6 +5,14 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(
   /\/+$/,
   "",
 );
+const RESPONSE_CACHE_TTL = 10_000;
+const responseCache = new Map();
+let responseCacheGeneration = 0;
+
+function clearResponseCache() {
+  responseCacheGeneration += 1;
+  responseCache.clear();
+}
 
 export class ApiError extends Error {
   constructor(message, status = 0, errors = {}, retryAfter = null) {
@@ -24,9 +32,27 @@ export async function apiRequest(path, options = {}) {
     ...requestOptions
   } = options;
   const cleanPath = path.replace(/^\/+/, "");
+  const method = (requestOptions.method || "GET").toUpperCase();
   const requestToken = authenticated ? getAuthToken() : null;
   if (authenticated && !requestToken)
     throw new ApiError("Please sign in to continue.", 401);
+  if (requestOptions.signal?.aborted) {
+    throw new DOMException("The request was aborted.", "AbortError");
+  }
+  const requestUrl = `${API_BASE_URL}/${cleanPath}`;
+  const cacheKey = method === "GET"
+    ? `${requestToken}:${requestUrl}:${unwrapData}`
+    : null;
+  if (cacheKey) {
+    const cached = responseCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.result;
+    }
+    responseCache.delete(cacheKey);
+  } else {
+    clearResponseCache();
+  }
+  const cacheGeneration = responseCacheGeneration;
   const headers = new Headers(requestOptions.headers);
   headers.set("Accept", "application/json");
   if (requestOptions.body && !(requestOptions.body instanceof FormData))
@@ -39,7 +65,7 @@ export async function apiRequest(path, options = {}) {
     : timeoutSignal;
 
   try {
-    response = await fetch(`${API_BASE_URL}/${cleanPath}`, {
+    response = await fetch(requestUrl, {
       ...requestOptions,
       headers,
       credentials: "omit",
@@ -81,7 +107,17 @@ export async function apiRequest(path, options = {}) {
       "The server returned an invalid response. Please try again.",
       response.status,
     );
-  return unwrapData ? (result?.data ?? result) : result;
+  const output = unwrapData ? (result?.data ?? result) : result;
+  if (cacheKey && cacheGeneration === responseCacheGeneration) {
+    if (responseCache.size >= 100) {
+      responseCache.delete(responseCache.keys().next().value);
+    }
+    responseCache.set(cacheKey, {
+      result: output,
+      expiresAt: Date.now() + RESPONSE_CACHE_TTL,
+    });
+  }
+  return output;
 }
 
 export async function login(email, password) {

@@ -1,4 +1,4 @@
-﻿import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Navigation from '../components/ui/Navigation';
 import './index.css'
 import { useState } from 'react';
@@ -16,6 +16,7 @@ const ROUTES = [
 export default function Authlayout() {
   const { user, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
+  const location = useLocation();
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -44,7 +45,9 @@ export default function Authlayout() {
             </div>
         </aside>
         <main>
-            <Outlet/>
+            <div key={location.pathname} className='page-transition'>
+              <Outlet/>
+            </div>
         </main>
     </section>
   );

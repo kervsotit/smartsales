@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\DashboardCache;
 use App\Http\Pagination;
+use App\Http\ReadCache;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,52 +30,56 @@ class ProductController extends Controller
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
 
-        $products = Product::query();
-        if (isset($filters['search']) && $filters['search'] !== '') {
-            $term = '%'.mb_strtolower($filters['search']).'%';
-            $products->where(fn ($query) => $query
-                ->whereRaw('LOWER(name) LIKE ?', [$term])
-                ->orWhereRaw('LOWER(sku) LIKE ?', [$term]));
-        }
-        if (isset($filters['category']) && $filters['category'] !== '') {
-            $products->whereRaw('LOWER(category) = ?', [mb_strtolower($filters['category'])]);
-        }
-        if (isset($filters['is_active'])) {
-            $products->where('is_active', (bool) $filters['is_active']);
-        }
-        if (isset($filters['stock'])) {
-            $products->where('is_active', true);
-            match ($filters['stock']) {
-                'out' => $products->where('stock_quantity', 0),
-                'low' => $products->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'reorder_level'),
-                'in' => $products->whereColumn('stock_quantity', '>', 'reorder_level'),
-            };
-        }
+        $data = ReadCache::remember($request, 'products:index', function () use ($filters): array {
+            $products = Product::query();
+            if (isset($filters['search']) && $filters['search'] !== '') {
+                $term = '%'.mb_strtolower($filters['search']).'%';
+                $products->where(fn ($query) => $query
+                    ->whereRaw('LOWER(name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$term]));
+            }
+            if (isset($filters['category']) && $filters['category'] !== '') {
+                $products->whereRaw('LOWER(category) = ?', [mb_strtolower($filters['category'])]);
+            }
+            if (isset($filters['is_active'])) {
+                $products->where('is_active', (bool) $filters['is_active']);
+            }
+            if (isset($filters['stock'])) {
+                $products->where('is_active', true);
+                match ($filters['stock']) {
+                    'out' => $products->where('stock_quantity', 0),
+                    'low' => $products->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'reorder_level'),
+                    'in' => $products->whereColumn('stock_quantity', '>', 'reorder_level'),
+                };
+            }
 
-        $summary = (clone $products)->toBase()
-            ->selectRaw('COUNT(*) as total')
-            ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity > 0 AND stock_quantity <= reorder_level THEN 1 END) as low_stock', [true])
-            ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity > reorder_level THEN 1 END) as in_stock', [true])
-            ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity = 0 THEN 1 END) as out_of_stock', [true])
-            ->first();
+            $summary = (clone $products)->toBase()
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity > 0 AND stock_quantity <= reorder_level THEN 1 END) as low_stock', [true])
+                ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity > reorder_level THEN 1 END) as in_stock', [true])
+                ->selectRaw('COUNT(CASE WHEN is_active = ? AND stock_quantity = 0 THEN 1 END) as out_of_stock', [true])
+                ->first();
 
-        if ($filters['include_metrics'] ?? true) {
-            $completedSales = fn ($query) => $query->whereHas('sale', fn ($sale) => $sale
-                ->completed()->where('created_at', '>=', now()->startOfYear()));
-            $products->withSum(['saleItems as units_ytd' => $completedSales], 'quantity')
-                ->withSum(['saleItems as revenue_ytd' => $completedSales], 'line_total');
-        }
+            if ($filters['include_metrics'] ?? true) {
+                $completedSales = fn ($query) => $query->whereHas('sale', fn ($sale) => $sale
+                    ->completed()->where('created_at', '>=', now()->startOfYear()));
+                $products->withSum(['saleItems as units_ytd' => $completedSales], 'quantity')
+                    ->withSum(['saleItems as revenue_ytd' => $completedSales], 'line_total');
+            }
 
-        $page = $products->orderBy($filters['sort'] ?? 'name', $filters['direction'] ?? 'asc')
-            ->orderBy('id')
-            ->paginate((int) ($filters['limit'] ?? 10), ['*'], 'page', (int) ($filters['page'] ?? 1), (int) $summary->total);
+            $page = $products->orderBy($filters['sort'] ?? 'name', $filters['direction'] ?? 'asc')
+                ->orderBy('id')
+                ->paginate((int) ($filters['limit'] ?? 10), ['*'], 'page', (int) ($filters['page'] ?? 1), (int) $summary->total);
 
-        return Pagination::response($page, ['summary' => [
-            'total' => (int) $summary->total,
-            'low_stock' => (int) $summary->low_stock,
-            'in_stock' => (int) $summary->in_stock,
-            'out_of_stock' => (int) $summary->out_of_stock,
-        ]]);
+            return Pagination::response($page, ['summary' => [
+                'total' => (int) $summary->total,
+                'low_stock' => (int) $summary->low_stock,
+                'in_stock' => (int) $summary->in_stock,
+                'out_of_stock' => (int) $summary->out_of_stock,
+            ]])->getData(true);
+        });
+
+        return response()->json($data);
     }
 
     /**
@@ -94,9 +99,15 @@ class ProductController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Product $product): JsonResponse
+    public function show(Request $request, int $product): JsonResponse
     {
-        return response()->json(['data' => $product]);
+        $data = ReadCache::remember(
+            $request,
+            "products:show:{$product}",
+            fn (): array => ['data' => Product::findOrFail($product)->toArray()],
+        );
+
+        return response()->json($data);
     }
 
     /**

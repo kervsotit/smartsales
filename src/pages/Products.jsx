@@ -25,6 +25,7 @@ export default function Products() {
     page: 1, limit: 10, search: "", category: "", stock: "",
     sort: "name", direction: "asc",
   });
+  const [searchInput, setSearchInput] = useState("");
   const [pagination, setPagination] = useState(null);
   const [summary, setSummary] = useState({ total: 0, low_stock: 0, in_stock: 0, out_of_stock: 0 });
   const [revision, setRevision] = useState(0);
@@ -39,6 +40,15 @@ export default function Products() {
     price: "",
     stock_quantity: "",
   });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters((current) => current.search === searchInput
+        ? current
+        : { ...current, search: searchInput, page: 1 });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   async function handleAddProduct(event) {
     event.preventDefault();
@@ -99,9 +109,8 @@ export default function Products() {
       }
     }
 
-    const timer = setTimeout(loadProducts, 250);
+    loadProducts();
     return () => {
-      clearTimeout(timer);
       controller.abort();
     };
   }, [filters, revision]);
@@ -137,8 +146,8 @@ export default function Products() {
       <div className="catalog-filters">
         <label>
           Search products
-          <input value={filters.search} maxLength={120}
-            onChange={(event) => updateFilter("search", event.target.value)} />
+          <input value={searchInput} maxLength={120}
+            onChange={(event) => setSearchInput(event.target.value)} />
         </label>
         <label>
           Category
@@ -317,11 +326,15 @@ export default function Products() {
                 <td colSpan={7}>No products found.</td>
               </tr>
             ) : (
-              items.map((item) => {
+              items.map((item, index) => {
                 const status = getStatus(item);
 
                 return (
-                  <tr key={item.id}>
+                  <tr
+                    key={item.id}
+                    className="product-row-enter"
+                    style={{ "--row-index": index }}
+                  >
                     <td className="product-name">{item.name}</td>
 
                     <td>{item.category || "Uncategorized"}</td>

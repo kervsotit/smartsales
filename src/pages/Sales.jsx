@@ -36,6 +36,7 @@ function statusLabel(status) {
 
 export default function Sales() {
   const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [category, setCategory] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -49,6 +50,14 @@ export default function Sales() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,8 +104,8 @@ export default function Sales() {
         <label className="sales-search-field">
           <span>Search</span>
           <input
-            value={search}
-            onChange={(event) => updateFilter(setSearch, event.target.value)}
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Transaction or product"
             aria-label="Search transaction or product"
           />

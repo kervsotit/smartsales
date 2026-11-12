@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\ReadCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +63,14 @@ class SettingsController extends Controller
 
     public function show(Request $request): JsonResponse
     {
+        $settings = ReadCache::remember(
+            $request,
+            'settings:show',
+            fn (): array => $this->settingsFor($request),
+        );
+
         return response()->json([
-            'data' => $this->settingsFor($request),
+            'data' => $settings,
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -132,6 +139,8 @@ class SettingsController extends Controller
                 ],
             );
         });
+
+        ReadCache::invalidate();
 
         return response()->json([
             'data' => $this->settingsFor($request),

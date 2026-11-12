@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\DashboardCache;
 use App\Http\Pagination;
+use App\Http\ReadCache;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -311,25 +312,29 @@ class DashboardController extends Controller
     public function recentSales(Request $request): JsonResponse
     {
         $parameters = $request->validate(Pagination::rules());
-        $sales = Sale::query()
-            ->select('id', 'reference', 'created_at', 'total', 'status')
-            ->with(['items:id,sale_id,product_id,quantity', 'items.product:id,name'])
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate((int) ($parameters['limit'] ?? 10), ['*'], 'page', (int) ($parameters['page'] ?? 1))
-            ->through(fn ($sale) => [
-                'id' => $sale->id,
-                'reference' => $sale->reference,
-                'date' => $sale->created_at?->toDateString(),
-                'products' => $sale->items
-                    ->map(fn ($item) => $item->product?->name)
-                    ->filter()
-                    ->values(),
-                'quantity' => (int) $sale->items->sum('quantity'),
-                'total' => (string) $sale->total,
-                'status' => $sale->status,
-            ]);
+        $data = ReadCache::remember($request, 'dashboard:recent-sales', function () use ($parameters): array {
+            $sales = Sale::query()
+                ->select('id', 'reference', 'created_at', 'total', 'status')
+                ->with(['items:id,sale_id,product_id,quantity', 'items.product:id,name'])
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->paginate((int) ($parameters['limit'] ?? 10), ['*'], 'page', (int) ($parameters['page'] ?? 1))
+                ->through(fn ($sale) => [
+                    'id' => $sale->id,
+                    'reference' => $sale->reference,
+                    'date' => $sale->created_at?->toDateString(),
+                    'products' => $sale->items
+                        ->map(fn ($item) => $item->product?->name)
+                        ->filter()
+                        ->values(),
+                    'quantity' => (int) $sale->items->sum('quantity'),
+                    'total' => (string) $sale->total,
+                    'status' => $sale->status,
+                ]);
 
-        return Pagination::response($sales);
+            return Pagination::response($sales)->getData(true);
+        });
+
+        return response()->json($data);
     }
 }

@@ -177,7 +177,9 @@ export default function Forecasting() {
       <div className="forecasting-metrics">
         <article className="forecast-metric">
           <span>Forecasted sales</span>
-          <strong>{forecastData ? money(projectedSales) : "—"}</strong>
+          <strong key={forecastData ? projectedSales : "loading"}>
+            {forecastData ? money(projectedSales) : "—"}
+          </strong>
           <small>{`Next ${activeHorizon.days} days`}</small>
           <em
             className={
@@ -193,7 +195,7 @@ export default function Forecasting() {
         </article>
         <article className="forecast-metric">
           <span>Expected growth</span>
-          <strong>{percentage(growth)}</strong>
+          <strong key={percentage(growth)}>{percentage(growth)}</strong>
           <small>
             {historyPoints.length >= selectedHorizon
               ? `Vs the previous ${activeHorizon.days} days`
@@ -204,7 +206,7 @@ export default function Forecasting() {
         </article>
         <article className="forecast-metric">
           <span>Forecast accuracy</span>
-          <strong>
+          <strong key={forecastData?.accuracy_percentage ?? "loading"}>
             {forecastData?.accuracy_percentage == null
               ? "N/A"
               : `${Number(forecastData.accuracy_percentage).toFixed(1)}%`}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\DashboardCache;
 use App\Http\Pagination;
+use App\Http\ReadCache;
 use App\Models\Product;
 use App\Models\Sale;
 use Illuminate\Http\JsonResponse;
@@ -29,42 +30,47 @@ class SaleController extends Controller
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
 
-        $sales = Sale::query()
-            ->with(['items.product'])
-            ->withCount('items');
+        $data = ReadCache::remember($request, 'sales:index', function () use ($filters): array {
+            $sales = Sale::query()
+                ->with(['items.product'])
+                ->withCount('items');
 
-        if (! empty($filters['search'])) {
-            $term = $filters['search'];
-            $sales->where(function ($query) use ($term) {
-                $query->whereRaw('LOWER(reference) LIKE ?', ['%'.strtolower($term).'%'])
-                    ->orWhereHas('items.product', function ($products) use ($term) {
-                        $products->whereRaw('LOWER(name) LIKE ?', ['%'.strtolower($term).'%'])
-                            ->orWhereRaw('LOWER(sku) LIKE ?', ['%'.strtolower($term).'%']);
-                    });
-            });
-        }
+            if (! empty($filters['search'])) {
+                $term = $filters['search'];
+                $sales->where(function ($query) use ($term) {
+                    $query->whereRaw('LOWER(reference) LIKE ?', ['%'.strtolower($term).'%'])
+                        ->orWhereHas('items.product', function ($products) use ($term) {
+                            $products->whereRaw('LOWER(name) LIKE ?', ['%'.strtolower($term).'%'])
+                                ->orWhereRaw('LOWER(sku) LIKE ?', ['%'.strtolower($term).'%']);
+                        });
+                });
+            }
 
-        if (! empty($filters['category'])) {
-            $sales->whereHas('items.product', fn ($products) => $products->where('category', $filters['category'])
-            );
-        }
+            if (! empty($filters['category'])) {
+                $sales->whereHas('items.product', fn ($products) => $products->where('category', $filters['category'])
+                );
+            }
 
-        if (! empty($filters['from'])) {
-            $sales->whereDate('created_at', '>=', $filters['from']);
-        }
+            if (! empty($filters['from'])) {
+                $sales->whereDate('created_at', '>=', $filters['from']);
+            }
 
-        if (! empty($filters['to'])) {
-            $sales->whereDate('created_at', '<=', $filters['to']);
-        }
+            if (! empty($filters['to'])) {
+                $sales->whereDate('created_at', '<=', $filters['to']);
+            }
 
-        if (isset($filters['status'])) {
-            $sales->where('status', $filters['status']);
-        }
+            if (isset($filters['status'])) {
+                $sales->where('status', $filters['status']);
+            }
 
-        return Pagination::response($sales
-            ->orderBy($filters['sort'] ?? 'id', $filters['direction'] ?? 'desc')
-            ->orderByDesc('id')
-            ->paginate((int) ($filters['limit'] ?? 10), ['*'], 'page', (int) ($filters['page'] ?? 1)));
+            return Pagination::response($sales
+                ->orderBy($filters['sort'] ?? 'id', $filters['direction'] ?? 'desc')
+                ->orderByDesc('id')
+                ->paginate((int) ($filters['limit'] ?? 10), ['*'], 'page', (int) ($filters['page'] ?? 1)))
+                ->getData(true);
+        });
+
+        return response()->json($data);
     }
 
     public function store(Request $request): JsonResponse
@@ -142,11 +148,15 @@ class SaleController extends Controller
         return response()->json(['data' => $sale->load('items.product')], 201);
     }
 
-    public function show(Sale $sale): JsonResponse
+    public function show(Request $request, int $sale): JsonResponse
     {
-        return response()->json([
-            'data' => $sale->load('items.product'),
-        ]);
+        $data = ReadCache::remember(
+            $request,
+            "sales:show:{$sale}",
+            fn (): array => ['data' => Sale::with('items.product')->findOrFail($sale)->toArray()],
+        );
+
+        return response()->json($data);
     }
 
     public function void(Request $request, Sale $sale): JsonResponse
