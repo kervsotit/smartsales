@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -230,10 +231,16 @@ export default function Dashboard() {
           <p className="dashboard-empty">{errors.trend}</p>
         ) : loaded.trend ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart
+            <ComposedChart
               data={trend}
               margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
             >
+              <defs>
+                <linearGradient id="dashboard-sales-fade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#2563eb" stopOpacity={0.24} />
+                  <stop offset="100%" stopColor="#2563eb" stopOpacity={0} />
+                </linearGradient>
+              </defs>
               <CartesianGrid stroke="#edf0f4" vertical={false} />
               <XAxis
                 dataKey="label"
@@ -252,6 +259,15 @@ export default function Dashboard() {
                 width={42}
               />
               <Tooltip content={<SalesTooltip />} />
+              <Area
+                type="monotone"
+                dataKey="current"
+                fill="url(#dashboard-sales-fade)"
+                stroke="none"
+                tooltipType="none"
+                legendType="none"
+                activeDot={false}
+              />
               <Line
                 name="This period"
                 type="monotone"
@@ -269,7 +285,7 @@ export default function Dashboard() {
                 strokeDasharray="4 4"
                 dot={false}
               />
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         ) : (
           <p className="dashboard-empty">Loading sales performance…</p>

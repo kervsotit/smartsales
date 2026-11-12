@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -338,10 +339,16 @@ export default function Analytics() {
               aria-label="Daily revenue line chart"
             >
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart
+                <ComposedChart
                   data={trend}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
+                  <defs>
+                    <linearGradient id="analytics-revenue-fade" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#2864eb" stopOpacity={0.24} />
+                      <stop offset="100%" stopColor="#2864eb" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid stroke="#e9edf2" vertical={false} />
                   <XAxis
                     dataKey="label"
@@ -358,6 +365,15 @@ export default function Analytics() {
                     width={58}
                   />
                   <Tooltip content={<RevenueTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="revenue"
+                    fill="url(#analytics-revenue-fade)"
+                    stroke="none"
+                    tooltipType="none"
+                    legendType="none"
+                    activeDot={false}
+                  />
                   <Line
                     type="monotone"
                     dataKey="revenue"
@@ -367,7 +383,7 @@ export default function Analytics() {
                     dot={false}
                     activeDot={{ r: 4 }}
                   />
-                </LineChart>
+                </ComposedChart>
               </ResponsiveContainer>
             </div>
           )}

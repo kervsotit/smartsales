@@ -1,8 +1,9 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -259,10 +260,20 @@ export default function Forecasting() {
         ) : (
           <div className="forecasting-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart
+              <ComposedChart
                 data={chartData}
                 margin={{ top: 10, right: 12, left: 8, bottom: 2 }}
               >
+                <defs>
+                  <linearGradient id="forecast-recorded-fade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2864eb" stopOpacity={0.2} />
+                    <stop offset="100%" stopColor="#2864eb" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="forecast-projection-fade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0f9691" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="#0f9691" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid stroke="#e7ebf0" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -291,6 +302,26 @@ export default function Forecasting() {
                     }}
                   />
                 )}
+                <Area
+                  type="monotone"
+                  dataKey="recorded"
+                  fill="url(#forecast-recorded-fade)"
+                  stroke="none"
+                  tooltipType="none"
+                  legendType="none"
+                  activeDot={false}
+                  connectNulls
+                />
+                <Area
+                  type="monotone"
+                  dataKey="forecast"
+                  fill="url(#forecast-projection-fade)"
+                  stroke="none"
+                  tooltipType="none"
+                  legendType="none"
+                  activeDot={false}
+                  connectNulls
+                />
                 <Line
                   type="monotone"
                   dataKey="recorded"
@@ -312,7 +343,7 @@ export default function Forecasting() {
                   activeDot={{ r: 3 }}
                   connectNulls
                 />
-              </LineChart>
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         )}

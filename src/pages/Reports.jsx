@@ -1,11 +1,12 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
   Legend,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -258,10 +259,20 @@ export default function Reports() {
                     />
                   </BarChart>
                 ) : (
-                  <LineChart
+                  <ComposedChart
                     data={chartData}
                     margin={{ top: 12, right: 12, left: 4, bottom: 4 }}
                   >
+                    <defs>
+                      <linearGradient id="reports-revenue-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2864eb" stopOpacity={0.24} />
+                        <stop offset="100%" stopColor="#2864eb" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="reports-previous-fade" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.16} />
+                        <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid stroke="#e9edf2" vertical={false} />
                     <XAxis
                       dataKey="label"
@@ -279,6 +290,26 @@ export default function Reports() {
                     <Tooltip content={<ReportTooltip />} />
                     {isTrendReport && (
                       <Legend wrapperStyle={{ fontSize: 10 }} />
+                    )}
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      fill="url(#reports-revenue-fade)"
+                      stroke="none"
+                      tooltipType="none"
+                      legendType="none"
+                      activeDot={false}
+                    />
+                    {isTrendReport && (
+                      <Area
+                        type="monotone"
+                        dataKey="previousRevenue"
+                        fill="url(#reports-previous-fade)"
+                        stroke="none"
+                        tooltipType="none"
+                        legendType="none"
+                        activeDot={false}
+                      />
                     )}
                     <Line
                       type="monotone"
@@ -300,7 +331,7 @@ export default function Reports() {
                         activeDot={{ r: 4 }}
                       />
                     )}
-                  </LineChart>
+                  </ComposedChart>
                 )}
               </ResponsiveContainer>
             </div>
