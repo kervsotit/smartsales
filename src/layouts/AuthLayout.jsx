@@ -8,6 +8,7 @@ const ROUTES = [
     { name: "Dashboard", route: "/admin" },
     { name: "Sales", route: "/admin/sales" },
     { name: "Products", route: "/admin/products" },
+    { name: "Cashier", route: "/admin/cashier" },
     { name: "Analytics", route: "/admin/analytics" },
     { name: "Forecasting", route: "/admin/forecasting" },
     { name: "Reports", route: "/admin/reports" },
@@ -45,7 +46,10 @@ export default function Authlayout() {
             </div>
         </aside>
         <main>
-            <div key={location.pathname} className='page-transition'>
+            <div
+              key={location.pathname}
+              className={`page-transition${location.pathname === '/admin/cashier' ? ' page-transition-cashier' : ''}`}
+            >
               <Outlet/>
             </div>
         </main>

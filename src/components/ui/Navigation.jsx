@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   BarChart3,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Package,
@@ -14,6 +15,7 @@ const NAV_ICONS = {
   Dashboard: LayoutDashboard,
   Sales: ShoppingCart,
   Products: Package,
+  Cashier: CreditCard,
   Analytics: BarChart3,
   Forecasting: Sparkles,
   Reports: FileText,

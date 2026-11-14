@@ -25,7 +25,7 @@ class ProductController extends Controller
             'category' => ['nullable', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
             'include_metrics' => ['sometimes', 'boolean'],
-            'stock' => ['sometimes', Rule::in(['in', 'low', 'out'])],
+            'stock' => ['sometimes', Rule::in(['in', 'low', 'out', 'available'])],
             'sort' => ['sometimes', Rule::in(['id', 'name', 'sku', 'price', 'stock_quantity', 'created_at'])],
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
@@ -50,6 +50,7 @@ class ProductController extends Controller
                     'out' => $products->where('stock_quantity', 0),
                     'low' => $products->where('stock_quantity', '>', 0)->whereColumn('stock_quantity', '<=', 'reorder_level'),
                     'in' => $products->whereColumn('stock_quantity', '>', 'reorder_level'),
+                    'available' => $products->where('stock_quantity', '>', 0),
                 };
             }
 

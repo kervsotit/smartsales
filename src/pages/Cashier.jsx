@@ -48,10 +48,10 @@ export default function Cashier() {
         const result = await getProducts({
           page, limit: 10, search: query,
           category: category === "All" ? "" : category,
-          is_active: 1, include_metrics: 0,
+          is_active: 1, stock: "available", include_metrics: 0,
         }, controller.signal);
         if (!controller.signal.aborted) {
-          setProducts(result.data);
+          setProducts(result.data.filter((product) => Number(product.stock_quantity) > 0));
           setPagination(result.pagination);
         }
       } catch (err) {
