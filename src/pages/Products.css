@@ -156,6 +156,13 @@
   background: #f8fafc;
 }
 
+.product_table thead th:nth-child(3),
+.product_table thead th:nth-child(4),
+.product_table thead th:nth-child(6),
+.product_table thead th:nth-child(7) {
+  text-align: right;
+}
+
 .product_table tbody tr:hover {
   background: #f8fafc;
 }
