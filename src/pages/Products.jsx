@@ -43,10 +43,11 @@ export default function Products() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setFilters((current) => current.search === searchInput
+      const normalizedSearch = searchInput.trim();
+      setFilters((current) => current.search === normalizedSearch
         ? current
-        : { ...current, search: searchInput, page: 1 });
-    }, 250);
+        : { ...current, search: normalizedSearch, page: 1 });
+    }, 50);
     return () => clearTimeout(timer);
   }, [searchInput]);
 

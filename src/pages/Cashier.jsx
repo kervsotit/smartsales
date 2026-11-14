@@ -34,9 +34,9 @@ export default function Cashier() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setQuery(searchInput);
+      setQuery(searchInput.trim());
       setPage(1);
-    }, 250);
+    }, 50);
     return () => clearTimeout(timer);
   }, [searchInput]);
 

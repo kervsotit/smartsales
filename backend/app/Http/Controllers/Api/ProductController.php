@@ -29,6 +29,9 @@ class ProductController extends Controller
             'sort' => ['sometimes', Rule::in(['id', 'name', 'sku', 'price', 'stock_quantity', 'created_at'])],
             'direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ]);
+        if (isset($filters['search'])) {
+            $filters['search'] = trim($filters['search']);
+        }
 
         $data = ReadCache::remember($request, 'products:index', function () use ($filters): array {
             $products = Product::query();
@@ -62,10 +65,22 @@ class ProductController extends Controller
                 ->first();
 
             if ($filters['include_metrics'] ?? true) {
-                $completedSales = fn ($query) => $query->whereHas('sale', fn ($sale) => $sale
-                    ->completed()->where('created_at', '>=', now()->startOfYear()));
-                $products->withSum(['saleItems as units_ytd' => $completedSales], 'quantity')
-                    ->withSum(['saleItems as revenue_ytd' => $completedSales], 'line_total');
+                $yearToDateSales = DB::table('sale_items')
+                    ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                    ->where('sales.status', 'completed')
+                    ->where('sales.created_at', '>=', now()->startOfYear())
+                    ->select('sale_items.product_id')
+                    ->selectRaw('SUM(sale_items.quantity) as units_ytd')
+                    ->selectRaw('SUM(sale_items.line_total) as revenue_ytd')
+                    ->groupBy('sale_items.product_id');
+
+                $products
+                    ->leftJoinSub($yearToDateSales, 'product_ytd', function ($join): void {
+                        $join->on('product_ytd.product_id', '=', 'products.id');
+                    })
+                    ->addSelect('products.*')
+                    ->addSelect(DB::raw('COALESCE(product_ytd.units_ytd, 0) as units_ytd'))
+                    ->addSelect(DB::raw('COALESCE(product_ytd.revenue_ytd, 0) as revenue_ytd'));
             }
 
             $page = $products->orderBy($filters['sort'] ?? 'name', $filters['direction'] ?? 'asc')
