@@ -98,7 +98,7 @@ def forecast(
     request: ForecastRequest,
     x_forecast_token: str | None = Header(default=None),
 ) -> dict[str, object]:
-    expected_token = os.getenv("DARTS_FORECAST_API_KEY", "")
+    expected_token = os.getenv("FORECAST_API_KEY", "")
     if not expected_token or not x_forecast_token or not secrets.compare_digest(x_forecast_token, expected_token):
         raise HTTPException(status_code=401, detail="Unauthorized forecast request.")
 
