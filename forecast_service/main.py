@@ -149,5 +149,3 @@ def forecast(
             "active_days": active_days,
         }
     }
-
-
