@@ -36,7 +36,7 @@ export default function Cashier() {
     const timer = setTimeout(() => {
       setQuery(searchInput.trim());
       setPage(1);
-    }, 50);
+    }, 250);
     return () => clearTimeout(timer);
   }, [searchInput]);
 

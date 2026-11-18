@@ -47,7 +47,7 @@ export default function Products() {
       setFilters((current) => current.search === normalizedSearch
         ? current
         : { ...current, search: normalizedSearch, page: 1 });
-    }, 50);
+    }, 250);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
