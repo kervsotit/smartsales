@@ -60,6 +60,7 @@ export default function Reports() {
   const period = selectedReport === "Weekly sales" ? "7d" : "30d";
   const isProductReport = selectedReport === "Product performance";
   const isTrendReport = selectedReport === "Sales trend";
+  const isMonthlyReport = selectedReport === "Monthly sales";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -92,12 +93,30 @@ export default function Reports() {
 
   const chartData = useMemo(() => {
     if (isProductReport) return products;
-    return salesData.current.map((point, index) => ({
+    const daily = salesData.current.map((point, index) => ({
       ...point,
       label: shortDate(point.date),
       previousRevenue: Number(salesData.previous[index]?.revenue || 0),
     }));
-  }, [isProductReport, products, salesData]);
+    if (!isMonthlyReport) return daily;
+    const monthly = new Map();
+    for (const point of daily) {
+      const month = point.date.slice(0, 7);
+      const bucket = monthly.get(month) || {
+        date: `${month}-01`,
+        label: new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", {
+          month: "short",
+          year: "numeric",
+        }),
+        revenue: 0,
+        previousRevenue: 0,
+      };
+      bucket.revenue += Number(point.revenue || 0);
+      bucket.previousRevenue += Number(point.previousRevenue || 0);
+      monthly.set(month, bucket);
+    }
+    return [...monthly.values()];
+  }, [isProductReport, isMonthlyReport, products, salesData]);
 
   const salesTotal = salesData.current.reduce(
     (sum, point) => sum + Number(point.revenue || 0),
@@ -130,9 +149,9 @@ export default function Reports() {
             ["Previous period", previousTotal.toFixed(2)],
           ]
         : [
-            ["Date", "Sales"],
-            ...salesData.current.map((point) => [
-              point.date,
+            [isMonthlyReport ? "Month" : "Date", "Sales"],
+            ...chartData.map((point) => [
+              isMonthlyReport ? point.label : point.date,
               Number(point.revenue || 0).toFixed(2),
             ]),
           ];
@@ -209,7 +228,11 @@ export default function Reports() {
                 ? " - Last 30 days"
                 : ` - ${period === "7d" ? "Last 7 days" : "Last 30 days"}`}
             </h2>
-            <p>{reportDescription}</p>
+            <p>
+              {isMonthlyReport
+                ? "Sales grouped by calendar month within the last 30 days."
+                : reportDescription}
+            </p>
           </div>
         </div>
 
@@ -384,22 +407,20 @@ export default function Reports() {
                   <>
                     <thead>
                       <tr>
-                        <th>Date</th>
+                        <th>{isMonthlyReport ? "Month" : "Date"}</th>
                         <th className="reports-number">Sales</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {salesData.current.map((point) => (
+                      {chartData.map((point) => (
                         <tr key={point.date}>
-                          <td>
-                            {new Date(
-                              `${point.date}T00:00:00`,
-                            ).toLocaleDateString("en-PH", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </td>
+                          <td>{isMonthlyReport ? point.label : new Date(
+                            `${point.date}T00:00:00`,
+                          ).toLocaleDateString("en-PH", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}</td>
                           <td className="reports-number">
                             {money(point.revenue)}
                           </td>
