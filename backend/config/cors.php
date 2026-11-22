@@ -3,6 +3,8 @@
 return [
     'paths' => [
         'api/*',
+        'login',
+        'login/*',
         'sanctum/csrf-cookie',
     ],
 
