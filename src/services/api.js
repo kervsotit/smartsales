@@ -1,7 +1,7 @@
 ﻿import { clearAuthSession, getAuthToken, setAuthSession } from "./auth.js";
 
 // Remove the trailing slash so URLs are joined consistently.
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(
+const API_BASE_URL = (`https://smartsales-1-tep2.onrender.com` ?? "/api").replace(
   /\/+$/,
   "",
 );
