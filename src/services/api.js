@@ -1,9 +1,12 @@
 ﻿import { clearAuthSession, getAuthToken, setAuthSession } from "./auth.js";
 
-// Remove the trailing slash so URLs are joined consistently.
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "https://smartsales-1-tep2.onrender.com/api"
+// Keep requests on the API routes so they bypass web-session CSRF middleware.
+const configuredApiBaseUrl = (
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "/api"
 ).replace(/\/+$/, "");
+const API_BASE_URL = /\/api$/i.test(configuredApiBaseUrl)
+  ? configuredApiBaseUrl
+  : `${configuredApiBaseUrl}/api`;
 const RESPONSE_CACHE_TTL = 10_000;
 const responseCache = new Map();
 let responseCacheGeneration = 0;
