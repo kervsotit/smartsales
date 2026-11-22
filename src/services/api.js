@@ -31,6 +31,9 @@ export async function apiRequest(path, options = {}) {
     unwrapData = true,
     ...requestOptions
   } = options;
+  console.log("API Request:", path, requestOptions);
+  console.log("API Base URL:", API_BASE_URL);
+
   const cleanPath = path.replace(/^\/+/, "");
   const method = (requestOptions.method || "GET").toUpperCase();
   const requestToken = authenticated ? getAuthToken() : null;
