@@ -30,8 +30,7 @@ export async function apiRequest(path, options = {}) {
     unwrapData = true,
     ...requestOptions
   } = options;
-  console.log("API Request:", path, requestOptions);
-  console.log("API Base URL:", API_BASE_URL);
+  
 
   const cleanPath = path.replace(/^\/+/, "");
   const method = (requestOptions.method || "GET").toUpperCase();
@@ -42,6 +41,11 @@ export async function apiRequest(path, options = {}) {
     throw new DOMException("The request was aborted.", "AbortError");
   }
   const requestUrl = `${API_BASE_URL}/${cleanPath}`;
+
+  console.log("API Request:", path, requestOptions);
+  console.log("API Base URL:", API_BASE_URL);
+
+
   const cacheKey = method === "GET"
     ? `${requestToken}:${requestUrl}:${unwrapData}`
     : null;
