@@ -10,9 +10,25 @@ from darts import TimeSeries
 from darts.models import ExponentialSmoothing
 from darts.utils.utils import ModelMode, SeasonalityMode
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="SmartSales Forecast Service", version="0.1.0")
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "FORECAST_CORS_ORIGINS",
+        "https://smartsales-teal.vercel.app,http://localhost:5173,http://127.0.0.1:5173,https://smartsales-1-tep2.onrender.com",
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Forecast-Token"],
+)
 
 
 class DailySales(BaseModel):
