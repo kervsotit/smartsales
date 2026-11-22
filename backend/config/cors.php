@@ -6,7 +6,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['https://smartsales-teal.vercel.app'],
+    'allowed_origins' => ['https://smartsales-teal.vercel.app','https://smartsales-teal.vercel.app/*'],
 
     'allowed_origins_patterns' => [],
 
