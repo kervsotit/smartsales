@@ -1,12 +1,18 @@
+
 <?php
 
 return [
-
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => [
+        'api/*',
+        'login',
+        'sanctum/csrf-cookie',
+    ],
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['https://smartsales-teal.vercel.app','https://smartsales-teal.vercel.app/*'],
+    'allowed_origins' => [
+        'https://smartsales-teal.vercel.app',
+    ],
 
     'allowed_origins_patterns' => [],
 
@@ -16,6 +22,5 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => true,
-
+    'supports_credentials' => false,
 ];
