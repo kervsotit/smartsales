@@ -12,3 +12,4 @@ Route::get('/test', function () {
         'test' => true
     ]);
 });
+

@@ -1,9 +1,12 @@
 ﻿import { clearAuthSession, getAuthToken, setAuthSession } from "./auth.js";
 
-// Remove the trailing slash so URLs are joined consistently.
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || "https://smartsales-1-tep2.onrender.com/api"
+// Keep requests on the API routes so they bypass web-session CSRF middleware.
+const configuredApiBaseUrl = (
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "/api"
 ).replace(/\/+$/, "");
+const API_BASE_URL = /\/api$/i.test(configuredApiBaseUrl)
+  ? configuredApiBaseUrl
+  : `${configuredApiBaseUrl}/api`;
 const RESPONSE_CACHE_TTL = 10_000;
 const responseCache = new Map();
 let responseCacheGeneration = 0;
@@ -30,8 +33,7 @@ export async function apiRequest(path, options = {}) {
     unwrapData = true,
     ...requestOptions
   } = options;
-  console.log("API Request:", path, requestOptions);
-  console.log("API Base URL:", API_BASE_URL);
+  
 
   const cleanPath = path.replace(/^\/+/, "");
   const method = (requestOptions.method || "GET").toUpperCase();
@@ -42,6 +44,11 @@ export async function apiRequest(path, options = {}) {
     throw new DOMException("The request was aborted.", "AbortError");
   }
   const requestUrl = `${API_BASE_URL}/${cleanPath}`;
+
+  console.log("API Request:", path, requestOptions);
+  console.log("API Base URL:", API_BASE_URL);
+
+
   const cacheKey = method === "GET"
     ? `${requestToken}:${requestUrl}:${unwrapData}`
     : null;
