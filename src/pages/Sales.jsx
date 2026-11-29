@@ -87,6 +87,13 @@ export default function Sales() {
     setPage(1);
   }
 
+  function updateDateFilter(setter, value) {
+    setter(value);
+    setSort("created_at");
+    setDirection("asc");
+    setPage(1);
+  }
+
   function changeSort(field) {
     if (sort === field) {
       setDirection((current) => current === "asc" ? "desc" : "asc");
@@ -153,7 +160,7 @@ export default function Sales() {
             type="date"
             value={from}
             max={to || undefined}
-            onChange={(event) => updateFilter(setFrom, event.target.value)}
+            onChange={(event) => updateDateFilter(setFrom, event.target.value)}
             aria-label="From date"
           />
         </label>
@@ -163,7 +170,7 @@ export default function Sales() {
             type="date"
             value={to}
             min={from || undefined}
-            onChange={(event) => updateFilter(setTo, event.target.value)}
+            onChange={(event) => updateDateFilter(setTo, event.target.value)}
             aria-label="To date"
           />
         </label>
@@ -175,6 +182,8 @@ export default function Sales() {
             setCategory("");
             setFrom("");
             setTo("");
+            setSort("created_at");
+            setDirection("desc");
             setPage(1);
           }}
         >
