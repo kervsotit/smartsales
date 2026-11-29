@@ -33,7 +33,7 @@ app.add_middleware(
 
 class DailySales(BaseModel):
     date: date
-    sales: float = Field(ge=0)
+    sales: float = Field(ge=0, allow_inf_nan=False)
 
 
 class ForecastRequest(BaseModel):
@@ -72,7 +72,11 @@ def accuracy_from_holdout(series: TimeSeries) -> float | None:
     model.fit(train)
     predicted = model.predict(validation_size)
     actual_values = actual.values(copy=False).reshape(-1)
-    predicted_values = predicted.values(copy=False).reshape(-1)
+    # Sales cannot be negative. Score the same non-negative predictions that
+    # the forecast endpoint exposes to callers.
+    predicted_values = [
+        max(0.0, float(value)) for value in predicted.values(copy=False).reshape(-1)
+    ]
     denominator = float(abs(actual_values).sum())
     if denominator == 0:
         return None
@@ -143,11 +147,11 @@ def forecast(
         for index, value in enumerate(forecast_values)
     ]
     forecast_total = sum(point["sales"] for point in forecast_points)
-    comparison_size = min(request.horizon, len(ordered_history))
-    comparison_total = sum(item.sales for item in ordered_history[-comparison_size:])
+    comparison_size = request.horizon
+    comparison_total = sum(values[-comparison_size:])
     growth = (
         (forecast_total - comparison_total) / comparison_total * 100
-        if comparison_total and len(ordered_history) >= request.horizon
+        if comparison_total and len(values) >= comparison_size
         else None
     )
 

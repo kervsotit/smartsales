@@ -112,6 +112,26 @@
   padding: 13px 15px;
   border-bottom: 1px solid #e9edf2;
 }
+.sales-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.sales-sort-button:hover,
+.sales-sort-button:focus-visible {
+  color: #2864eb;
+}
+.sales-table th.sales-number .sales-sort-button {
+  justify-content: flex-end;
+  width: 100%;
+}
 .sales-table tbody tr:last-child td {
   border-bottom: 0;
 }

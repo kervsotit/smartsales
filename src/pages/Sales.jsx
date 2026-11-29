@@ -41,6 +41,8 @@ export default function Sales() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState("created_at");
+  const [direction, setDirection] = useState("desc");
   const [result, setResult] = useState({
     data: [],
     total: 0,
@@ -66,7 +68,7 @@ export default function Sales() {
       setError("");
       try {
         const response = await getSales(
-          { search, category, from, to, page },
+          { search, category, from, to, page, sort, direction },
           controller.signal,
         );
         if (!controller.signal.aborted) setResult(response);
@@ -78,11 +80,32 @@ export default function Sales() {
     }
     loadSales();
     return () => controller.abort();
-  }, [search, category, from, to, page]);
+  }, [search, category, from, to, page, sort, direction]);
 
   function updateFilter(setter, value) {
     setter(value);
     setPage(1);
+  }
+
+  function changeSort(field) {
+    if (sort === field) {
+      setDirection((current) => current === "asc" ? "desc" : "asc");
+    } else {
+      setSort(field);
+      setDirection(field === "created_at" ? "desc" : "asc");
+    }
+    setPage(1);
+  }
+
+  function sortableHeading(label, field, className = "") {
+    const active = sort === field;
+    return (
+      <th className={className} aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}>
+        <button className="sales-sort-button" type="button" onClick={() => changeSort(field)}>
+          {label}<span aria-hidden="true">{active ? (direction === "asc" ? " ↑" : " ↓") : " ↕"}</span>
+        </button>
+      </th>
+    );
   }
 
   return (
@@ -177,11 +200,11 @@ export default function Sales() {
         <table className="sales-table">
           <thead>
             <tr>
-              <th>Transaction</th>
-              <th>Date</th>
+              {sortableHeading("Transaction", "reference")}
+              {sortableHeading("Date", "created_at")}
               <th>Product</th>
               <th>Payment</th>
-              <th className="sales-number">Total</th>
+              {sortableHeading("Total", "total", "sales-number")}
               <th>Status</th>
             </tr>
           </thead>
