@@ -108,7 +108,12 @@ export default function Sales() {
     const active = sort === field;
     return (
       <th className={className} aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}>
-        <button className="sales-sort-button" type="button" onClick={() => changeSort(field)}>
+        <button
+          className="sales-sort-button"
+          type="button"
+          onClick={() => changeSort(field)}
+          aria-label={`${label}, sort ${active ? (direction === "asc" ? "descending" : "ascending") : field === "created_at" ? "newest first" : "ascending"}`}
+        >
           {label}<span aria-hidden="true">{active ? (direction === "asc" ? " ↑" : " ↓") : " ↕"}</span>
         </button>
       </th>
