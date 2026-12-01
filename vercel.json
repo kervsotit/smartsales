@@ -25,20 +25,6 @@
   },
   "rewrites": [
     {
-      "source": "/admin",
-      "destination": {
-        "service": "app",
-        "path": "/index.html"
-      }
-    },
-    {
-      "source": "/admin/(.*)",
-      "destination": {
-        "service": "app",
-        "path": "/index.html"
-      }
-    },
-    {
       "source": "/api/(.*)",
       "destination": {
         "service": "backend"
