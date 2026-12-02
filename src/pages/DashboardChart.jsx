@@ -8,14 +8,16 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { uniqueTooltipEntries } from "../utils/chart.js";
 
 function SalesTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
+  const entries = uniqueTooltipEntries(payload);
+  if (!active || !entries.length) return null;
 
   return (
     <div className="dashboard-tooltip">
       <strong>{label}</strong>
-      {payload.map((entry) => (
+      {entries.map((entry) => (
         <span key={entry.dataKey}>
           {entry.name}: ₱{Number(entry.value || 0).toLocaleString("en-PH", {
             minimumFractionDigits: 2,

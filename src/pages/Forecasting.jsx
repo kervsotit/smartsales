@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { getDartsForecast } from "../services/api.js";
+import { uniqueTooltipEntries } from "../utils/chart.js";
 import "./forecasting.css";
 
 const horizons = [
@@ -40,17 +41,18 @@ function dateLabel(value) {
 }
 
 function ForecastTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
+  const entries = uniqueTooltipEntries(payload).filter(
+    (point) => point.value != null,
+  );
+  if (!active || !entries.length) return null;
   return (
     <div className="forecast-tooltip">
       <strong>{label}</strong>
-      {payload
-        .filter((point) => point.value != null)
-        .map((point) => (
-          <span key={point.dataKey} style={{ color: point.color }}>
-            {point.name}: {exactMoney(point.value)}
-          </span>
-        ))}
+      {entries.map((point) => (
+        <span key={point.dataKey} style={{ color: point.color }}>
+          {point.name}: {exactMoney(point.value)}
+        </span>
+      ))}
     </div>
   );
 }

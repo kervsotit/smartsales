@@ -13,6 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { getSalesPerformance, getTopProducts } from "../services/api.js";
+import { uniqueTooltipEntries } from "../utils/chart.js";
 import "./reports.css";
 
 const reportOptions = [
@@ -37,11 +38,12 @@ function shortDate(value) {
 }
 
 function ReportTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
+  const entries = uniqueTooltipEntries(payload);
+  if (!active || !entries.length) return null;
   return (
     <div className="reports-tooltip">
       <strong>{label}</strong>
-      {payload.map((entry) => (
+      {entries.map((entry) => (
         <span key={entry.dataKey} style={{ color: entry.color }}>
           {entry.name}: {money(entry.value)}
         </span>

@@ -16,6 +16,7 @@ import {
   getTopProducts,
   getProductPerformance,
 } from "../services/api.js";
+import { uniqueTooltipEntries } from "../utils/chart.js";
 import "./analytics.css";
 
 const periods = [
@@ -44,11 +45,12 @@ function dateLabel(value) {
 }
 
 function RevenueTooltip({ active, payload, label }) {
-  if (!active || !payload?.length) return null;
+  const entries = uniqueTooltipEntries(payload);
+  if (!active || !entries.length) return null;
   return (
     <div className="analytics-tooltip">
       <strong>{label}</strong>
-      <span>{money(payload[0].value)}</span>
+      <span>{money(entries[0].value)}</span>
     </div>
   );
 }
