@@ -451,14 +451,34 @@
 
 @media (max-width: 680px) {
   .cashier-page {
+    height: auto;
+    min-height: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(260px, 42%);
+    grid-template-rows: auto auto;
     gap: 12px;
     padding: 12px;
+    overflow: visible;
+  }
+
+  .cashier-catalog {
+    display: block;
+    overflow: visible;
+  }
+
+  .cashier-products {
+    max-height: min(34dvh, 280px);
+    min-height: 120px;
+    overflow-y: auto;
   }
 
   .cashier-order {
-    min-height: 0;
+    height: auto;
+    overflow: visible;
+  }
+
+  .cashier-cart {
+    max-height: 220px;
+    overflow-y: auto;
   }
 }
 /* Keep each catalog tile tall enough for its artwork, details, and add control. */
